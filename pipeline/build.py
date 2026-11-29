@@ -58,14 +58,36 @@ def build_assets(refresh, offline, log, today=None):
     if path.exists():
         manifest["photo"] = {"file": p["out"], "credit": p["credit"], "page": p["page"], "licence": p["licence"]}
         for old in path.parent.glob("*.jpg"):          # an earlier photograph is removed
-            if old.name != path.name:
+            if old.name not in (path.name, path.stem + "-m.jpg"):
                 old.unlink()
+    for item in manifest["sat"] + ([manifest["photo"]] if manifest["photo"] else []):
+        light = phone_copy(item["file"])          # phones load a lighter copy
+        if light:
+            item["file_m"] = light
     write_json(config.DATA / "assets.json", manifest)
-    keep = {item["file"] for item in manifest["sat"]}
+    keep = {f for item in manifest["sat"] for f in (item["file"], item.get("file_m")) if f}
     folder = config.ROOT / "assets" / "sat"
     for old in (folder.glob("*.jpg") if folder.exists() else []):   # images from earlier layouts are removed
         if f"assets/sat/{old.name}" not in keep:
             old.unlink()
+
+
+def phone_copy(rel, max_width=1280):
+    """A copy of an image at most 1280 px wide, for phones. Returns its path, or None if Pillow is missing."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    src = config.ROOT / rel
+    if not src.exists():
+        return None
+    dst = src.with_name(src.stem + "-m.jpg")
+    if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+        im = Image.open(src).convert("RGB")
+        if im.width > max_width:
+            im = im.resize((max_width, round(im.height * max_width / im.width)), Image.LANCZOS)
+        im.save(dst, quality=82, optimize=True, progressive=True)
+    return dst.relative_to(config.ROOT).as_posix()
 
 
 def scene_key(scene):

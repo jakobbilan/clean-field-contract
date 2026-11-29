@@ -52,7 +52,7 @@ dashboard shows the actual use. Without the secrets the step is skipped and the 
 
 `press/` holds the media materials listed at the bottom of the page: a one-page summary (PDF), six key messages as
 landscape and portrait images, the brief's figures, three maps, thumbnails, and one ZIP with everything and the data.
-They are static files made from the data of 27 November 2026. To remake them after the data or the text change, run
+They are static files made from the data of 29 November 2026; `press/social-card.png` is the preview image that link previews show (set in the page's `og:image` tag). To remake them after the data or the text change, run
 on a copy of the repository with its data:
 
     pip install playwright pillow && python -m playwright install chromium
@@ -132,6 +132,7 @@ recomputed from the CEEW survey microdata; the cost figures are taken from the g
 - Satellite images: NASA GIBS WMS, VIIRS on Suomi NPP and MODIS on Terra true colour, 11 November 2021, the day
   NASA’s Earth Observatory showed smoke streaming from Punjab towards Delhi.
 - Photograph: Wikimedia Commons, Neil Palmer (CIAT), CC BY-SA 2.0.
+- Phone copies: each satellite image and the photograph also gets a copy at most 1280 px wide (`-m.jpg`), which phones load instead.
 
 Checks run before a file is replaced: points inside Punjab’s box, days and times in range, counts that match
 the rows, cumulative series that never fall, no refresh that loses more than 10% of a season, and wind shares

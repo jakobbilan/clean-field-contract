@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>The Clean Field Contract: summary</title>
-<!-- Source for press/clean-field-contract-summary.pdf (one A4 page). tools/press.py prints it with Chromium.
-     Every figure matches the brief; see data/claims-register.csv for sources and page references. -->
+<!-- Source for press/clean-field-contract-summary.pdf (one A4 page). tools/press.py prints it with Chromium after it
+     has drawn summary-map.png. Every figure matches the brief; data/claims-register.csv gives the sources. -->
 <style>
 @font-face { font-family: "STIX Two Text"; src: url("../../fonts/stix-two-text-latin-wght-normal.woff2") format("woff2"); font-weight: 400 700; }
 @font-face { font-family: "STIX Two Text"; src: url("../../fonts/stix-two-text-latin-wght-italic.woff2") format("woff2"); font-weight: 400 700; font-style: italic; }
@@ -17,51 +17,54 @@
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 210mm; height: 297mm; }
-body { font-family: "STIX Two Text", serif; font-size: 9.2pt; line-height: 1.38; color: #1d2327; background: #fff; }
-.page { padding: 15mm 16mm 12mm; height: 297mm; display: flex; flex-direction: column; }
-.top { border-bottom: 0.6pt solid #bfc8c9; padding-bottom: 4.2mm; margin-bottom: 4.2mm; }
-.kind { font-family: "Fira Sans", sans-serif; font-size: 8.6pt; color: #48535a; margin-bottom: 2.4mm; }
-h1 { font-size: 23pt; line-height: 1.05; font-weight: 600; letter-spacing: -0.01em; }
-.deck { font-size: 12pt; color: #48535a; margin-top: 1.6mm; }
-.authors { font-family: "Fira Sans", sans-serif; font-size: 8.4pt; color: #1d2327; margin-top: 3mm; line-height: 1.4; }
+body { font-family: "STIX Two Text", serif; font-size: 8.9pt; line-height: 1.36; color: #1d2327; background: #fff; }
+.page { padding: 12mm 15mm 9mm; height: 297mm; display: flex; flex-direction: column; }
+.kind { font-family: "Fira Sans", sans-serif; font-size: 8.2pt; color: #48535a; margin-bottom: 1.8mm; }
+h1 { font-size: 24pt; line-height: 1.03; font-weight: 600; letter-spacing: -0.012em; }
+.deck { font-size: 11.6pt; color: #48535a; margin-top: 1.4mm; }
+.authors { font-family: "Fira Sans", sans-serif; font-size: 7.9pt; line-height: 1.4; margin-top: 2.6mm; color: #1d2327; }
 .authors span { color: #48535a; }
-.fig { margin-bottom: 3mm; }
-.fig img { width: 100%; display: block; }
-.cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; }
-h2 { font-family: "Fira Sans", sans-serif; font-size: 9pt; font-weight: 600; margin: 0 0 1mm; break-after: avoid; }
-.cols p { margin-bottom: 2.4mm; }
-.recs { margin-top: 1.4mm; border-top: 0.6pt solid #bfc8c9; padding-top: 3mm; }
-.recs ol { padding-left: 4.6mm; columns: 1; }
-.recs li { margin-bottom: 1.2mm; padding-left: 0.6mm; }
+.lead { font-size: 10.4pt; line-height: 1.38; margin-top: 3.6mm; padding-top: 3mm; border-top: 0.6pt solid #bfc8c9; }
+.map { margin-top: 3.4mm; }
+.map img { width: 100%; height: 60mm; object-fit: cover; display: block; }
+.map p { font-family: "Fira Sans", sans-serif; font-size: 7.4pt; line-height: 1.38; color: #5b666c; margin-top: 1.4mm; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; margin-top: 3.4mm; }
+h2 { font-family: "Fira Sans", sans-serif; font-size: 8.8pt; font-weight: 600; margin-bottom: 0.8mm; }
+.cols p { margin-bottom: 2.2mm; }
+.recs { margin-top: 0.6mm; padding-top: 2.8mm; border-top: 0.6pt solid #bfc8c9; }
+.recs ol { padding-left: 4.4mm; columns: 2; column-gap: 7mm; }
+.recs li { margin-bottom: 1.3mm; padding-left: 0.6mm; break-inside: avoid; }
 .recs li::marker { font-family: "Fira Sans", sans-serif; font-weight: 600; color: #48535a; }
-.foot { margin-top: auto; font-family: "Fira Sans", sans-serif; font-size: 7.4pt; line-height: 1.4; color: #5b666c; border-top: 0.6pt solid #bfc8c9; padding-top: 2.6mm; }
+.foot { margin-top: auto; font-family: "Fira Sans", sans-serif; font-size: 7.2pt; line-height: 1.4; color: #5b666c; border-top: 0.6pt solid #bfc8c9; padding-top: 2.4mm; }
 .foot b { color: #1d2327; font-weight: 600; }
 </style>
 </head>
 <body>
 <div class="page">
-  <div class="top">
-    <p class="kind">Policy brief, November 2026</p>
-    <h1>The Clean Field Contract</h1>
-    <p class="deck">A proposal to pay Punjab’s farmers for paddy fields left unburnt</p>
-    <p class="authors">Elchin Abbasov, Jakob Bilan, Timeo Goncalves, Narmin Isgandarli, Jack King, Ann Mary Philip and Cosimo Zatti <span>School of Public Policy, London School of Economics and Political Science</span></p>
+  <p class="kind">Policy brief, November 2026</p>
+  <h1>The Clean Field Contract</h1>
+  <p class="deck">A proposal to pay Punjab’s farmers for paddy fields left unburnt</p>
+  <p class="authors">Elchin Abbasov, Jakob Bilan, Timeo Goncalves, Narmin Isgandarli, Jack King, Ann Mary Philip and Cosimo Zatti <span>School of Public Policy, London School of Economics and Political Science</span></p>
+
+  <p class="lead">Crop fires in Punjab cause 64% of India’s exposure to smoke from crop fires, and across India that smoke was linked to between 44,000 and 98,000 early deaths a year in 2003–2019 (Lan et al. 2022). We propose that Punjab pay farmers ₹2,500 an acre for a field left unburnt, with ₹500 paid at enrolment and every plot checked by satellite, and that the Centre and Delhi pay for each certified acre once the scheme has been shown to work.</p>
+
+  <div class="map">
+    <img src="summary-map.jpg" alt="Smoke from fires in Punjab and Haryana drifting towards Delhi on 11 November 2021, with lines showing the average wind.">
+    <p>Smoke from fires in Punjab and Haryana drifting towards Delhi on 11 November 2021 (VIIRS image, NASA). The lines trace the average wind 50 m above the ground from 15 October to 30 November in 2016–2025 (NASA POWER, MERRA-2).</p>
   </div>
 
   <div class="cols">
     <div>
-      <h2>The problem</h2>
-      <p>Crop fires in Punjab cause 64% of India’s exposure to smoke from crop fires. Across India, that smoke was linked to between 44,000 and 98,000 early deaths a year in 2003–2019 (Lan et al. 2022). In October and November the north-westerly winds carry the smoke over Haryana and Delhi.</p>
       <h2>What the fire counts miss</h2>
       <p>The official count of farm fires in Punjab fell from 71,304 in 2021 to 5,114 in 2025. Maps of burnt fields show a far smaller fall: 37% between 2022 and 2025 on iFOREST’s maps. In 2024 and 2025 more than 90% of large fires burned after 3 pm, after the satellites behind the count had passed (iFOREST 2025).</p>
       <h2>What works</h2>
       <p>In a randomised trial with 1,668 farmers in Punjab, paying farmers not to burn raised the share with no burnt plot by 7.7 to 11.5 percentage points when a quarter or half of the money was paid up front. Paying only after verification had no measurable effect (Jack et al. 2025).</p>
     </div>
     <div>
-      <div class="fig"><img src="../figures/figure-2-timing-of-fires.png" alt="Figure 2 of the brief: most large fires now burn after the satellites that count them have passed."></div>
       <h2>The proposal</h2>
-      <p>₹2,500 an acre for a field left unburnt: ₹500 at enrolment and ₹2,000 after a clean season, in full on the first 10 acres and at half the rate on acres 10 to 25. Sentinel-2 burnt-area maps, a second look from Landsat, random field checks and a 15-day appeal decide payment. Punjab pays for 2027. From 2028 the Centre pays ₹1,500 and Delhi ₹500 for each certified acre, if enrolled villages burn at least 5 percentage points less than villages still waiting.</p>
+      <p>₹500 an acre at enrolment and ₹2,000 after a clean season, in full on the first 10 acres and at half the rate on acres 10 to 25. Sentinel-2 burnt-area maps, a second look from Landsat, random field checks and a 15-day appeal decide payment. Punjab pays for 2027. From 2028 the Centre pays ₹1,500 and Delhi ₹500 for each certified acre, if enrolled villages burn at least 5 percentage points less than villages still waiting.</p>
       <h2>Costs and benefits</h2>
-      <p>At full scale the scheme costs about ₹755 crore of public money a year: ₹281 crore from Punjab, ₹355 crore from the Centre and ₹118 crore from Delhi. At a 10-point effect it averts about 4,300 early deaths a year, and its net present value over 2027–2036 is positive in every case we modelled, from about ₹18,000 crore to ₹1.27 lakh crore.</p>
+      <p>At full scale the scheme costs about ₹755 crore of public money a year: ₹281 crore from Punjab, ₹355 crore from the Centre and ₹118 crore from Delhi. At a 10-point effect it averts about 4,300 early deaths a year, at about ₹17 lakh of public money each. Its net present value over 2027–2036 is positive in every case we modelled.</p>
     </div>
   </div>
 

@@ -48,6 +48,7 @@ window.CFC_DATA = {
     publicFixedCrore: 679,             // payments that do not depend on the effect (621) plus administration (58)
     publicPerPointCrore: 7.6,          // extra final payments per percentage point of effect
     breakEven: 0.21, assumed: 10, passMark: 5, trialLow: 7.7, trialHigh: 11.5,
+    vslLakh: 127,                      // value of a statistical life, Indian case for 2027 (Robinson, Hammitt and O'Keeffe 2019), rupees lakh
     punjabCrore: 281, centreCrore: 355, delhiCrore: 118, publicCrore: 755,
     npv: [ { label: "Cautious case", crore: 18027, bcr: 6.8 }, { label: "Indian value of a statistical life", crore: 35571, bcr: 19.1 }, { label: "Workbook central values", crore: 127279, bcr: 42.1 } ]
   },

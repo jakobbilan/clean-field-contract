@@ -114,3 +114,15 @@ def test_sentinel2_request_parse_area_and_cadence():
     assert not sentinel2.due(rec, dt.date(2026, 11, 26))                  # computed 6 days ago
     assert sentinel2.due(rec, dt.date(2026, 11, 27))                      # a week later
     assert not sentinel2.due({"computed": "2026-12-02", "to": "2026-11-30"}, dt.date(2026, 12, 20))   # finished season
+
+
+def test_phone_copy(tmp_path, monkeypatch):
+    from PIL import Image
+    from pipeline import build, config
+    monkeypatch.setattr(config, "ROOT", tmp_path)
+    (tmp_path / "assets" / "sat").mkdir(parents=True)
+    Image.new("RGB", (2400, 1200), (120, 130, 110)).save(tmp_path / "assets" / "sat" / "scene.jpg")
+    rel = build.phone_copy("assets/sat/scene.jpg")
+    assert rel == "assets/sat/scene-m.jpg"
+    assert Image.open(tmp_path / rel).size == (1280, 640)
+    assert build.phone_copy("assets/sat/missing.jpg") is None

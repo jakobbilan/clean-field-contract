@@ -9,7 +9,7 @@ Contents
   clean-field-contract-summary.pdf   One A4 page: the problem, the evidence, the proposal, costs and recommendations
   key-messages/                      Six messages, each as a landscape (1600 x 900) and a portrait (1080 x 1350) image
   figures/                           The brief's figures with titles, notes and sources, at twice screen resolution
-  maps/                              Three maps (1600 x 900): smoke and wind, fires in 2021, the six districts
+  maps/                              Three maps (1600 x 900, JPEG): smoke and wind, fires in 2021, the six districts
   data/                              The data behind Figures 1, 3 and 5, and a register of every figure's source
 
 Reuse

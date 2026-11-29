@@ -96,6 +96,7 @@
     ['indiaLine', india, 'lines', 'm-inline']
   ];
   var COVERED_BY_SAT = { land: 1, indiaFill: 1, pbBase: 1 };
+  var UNDER = { hls: ['bm', 'detail', 'modis'], detail: ['bm'], modis: ['bm'], viirs: ['bm'], bm: [] };
 
   function buildStage() {
     svgBase = d3.select(stageEl).append('svg').attr('class', 'map');
@@ -130,7 +131,7 @@
     stageEl.appendChild(photo);
     hud = document.createElement('div'); hud.className = 'hud'; stageEl.appendChild(hud);
     credit = document.createElement('p'); credit.className = 'credit'; stageEl.appendChild(credit);
-    resizeStage();
+    resizeStage(true);
   }
 
   function setLayer(name, on) {
@@ -143,18 +144,16 @@
   }
   function fade(sel, on, ms) { sel.interrupt().transition().duration(reduceMotion ? 0 : (ms || 500)).style('opacity', on ? 1 : 0); }
 
-  function resizeStage() {
-    W = stageEl.clientWidth; H = stageEl.clientHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resizeStage(force) {
+    var w = stageEl.clientWidth, h = stageEl.clientHeight;
+    if (!force && w === W && h === H) return;          // phones fire resize when the address bar moves
+    W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     [svgBase, svgTop].forEach(function (s) { s.attr('width', W).attr('height', H).attr('viewBox', '0 0 ' + W + ' ' + H); });
     dimRect.attr('width', W).attr('height', H);
     applyView(active >= 0 ? viewFor(active) : viewForBounds(BOUNDS.wide));
   }
-  function panelSpace(i) {
-    if (!narrowMQ.matches || i == null || i < 0 || !stepEls[i]) return 0;
-    var pnl = stepEls[i].querySelector('.panel');
-    return pnl ? clamp(pnl.offsetHeight + 12, H * 0.3, H * 0.62) : H * 0.44;
-  }
+  function panelSpace() { return narrowMQ.matches ? H * 0.4 : 0; }
   function viewForBounds(b, i) {
     var mob = narrowMQ.matches;
     var pl = W * 0.06, pr = W * 0.06, pt = H * (mob ? 0.1 : 0.08), pb = mob ? panelSpace(i === undefined ? active : i) : H * 0.08;
@@ -171,9 +170,10 @@
       return viewForBounds([[fz.lon - 0.035, fz.lat - 0.022], [fz.lon + 0.035, fz.lat + 0.022]], i);
     }
     if (s.view === 'field') {
-      var f = focusPoint(), v = viewForBounds([[f.lon - 0.17, f.lat - 0.105], [f.lon + 0.17, f.lat + 0.105]], i);
-      if (assets.field) {                       // keep the visible part of the map inside the 30 m image where it fits
-        var b = assets.field.bounds, k = W / v[2], Hv = H - panelSpace(i), shift = (H - Hv) / 2 / k;
+      var mobF = narrowMQ.matches, hwF = mobF ? 0.12 : 0.17, hhF = mobF ? 0.075 : 0.105;
+      var f = focusPoint(), v = viewForBounds([[f.lon - hwF, f.lat - hhF], [f.lon + hwF, f.lat + hhF]], i);
+      if (assets.field) {                       // keep the map inside the 30 m image: the whole screen on phones, where cards scroll past
+        var b = assets.field.bounds, k = W / v[2], Hv = mobF ? H : H - panelSpace(i), shift = (H - Hv) / 2 / k;
         var hw = v[2] / 2, hh = Hv / k / 2, cyv = v[1] - shift;
         var xs = [b[0] * C + hw, b[2] * C - hw], ys = [-b[3] + hh, -b[1] - hh];
         v[0] = xs[0] <= xs[1] ? clamp(v[0], xs[0], xs[1]) : (b[0] + b[2]) / 2 * C;
@@ -189,13 +189,32 @@
     cam = { k: k, tx: W / 2 - k * v[0], ty: H / 2 - k * v[1], v: v };
     renderMap();
   }
+  var cssFly = window.matchMedia('(max-width: 899px), (pointer: coarse)').matches, cssFlying = false;
+  function endCssFly() {
+    if (!cssFlying) return;
+    cssFlying = false;
+    svgBase.style('transform', null);
+    canvas.style.transform = '';
+  }
   function flyTo(v) {
-    if (flight) flight.stop();
+    if (flight) { flight.stop(); flight = null; if (cssFlying) { endCssFly(); renderMap(); } }
     if (reduceMotion || !cam) { applyView(v); return; }
     var i = d3.interpolateZoom(cam.v, v), ms = clamp(i.duration * 0.85, 700, 1900);
+    var base = cssFly ? { k: cam.k, tx: cam.tx, ty: cam.ty } : null;
     flight = d3.timer(function (el) {
-      var t = Math.min(1, el / ms);
-      applyView(i(d3.easeCubicInOut(t)));
+      var t = Math.min(1, el / ms), vv = i(d3.easeCubicInOut(t));
+      if (base && t < 1) {
+        var k = W / vv[2], tx = W / 2 - k * vv[0], ty = H / 2 - k * vv[1], sc = k / base.k;
+        cam = { k: k, tx: tx, ty: ty, v: vv };
+        var m = 'matrix(' + sc + ',0,0,' + sc + ',' + (tx - sc * base.tx).toFixed(2) + ',' + (ty - sc * base.ty).toFixed(2) + ')';
+        cssFlying = true;
+        svgBase.style('transform', m);
+        canvas.style.transform = m;
+        drawOverlay(); drawInset();
+      } else {
+        endCssFly();
+        applyView(vv);
+      }
       if (t >= 1) { flight.stop(); flight = null; }
     });
   }
@@ -208,7 +227,7 @@
   /* ------------------------------------------------------------ satellite images (NASA GIBS), placed in screen pixels */
   function addSatImage(meta) {
     meta.group = meta.group || 'viirs';
-    var el = gSatImgs.append('image').attr('href', meta.file).attr('preserveAspectRatio', 'none').style('opacity', 0);
+    var el = gSatImgs.append('image').attr('href', narrowMQ.matches && meta.file_m ? meta.file_m : meta.file).attr('preserveAspectRatio', 'none').style('opacity', 0);
     assets.sat.push({ meta: meta, el: el, on: false });
     if (meta.group === 'hls') assets.field = meta;
   }
@@ -462,8 +481,12 @@
   }
 
   /* ------------------------------------------------------------ fire detections */
-  function drawFires() {
-    if (!ctx || !cam) return;
+  var lastFireKey = '';
+  function drawFires(force) {
+    if (!ctx || !cam || cssFlying) return;
+    var fkey = [fireState.key, fireState.dayMax, cam.k.toFixed(3), cam.tx.toFixed(1), cam.ty.toFixed(1), W, H, dpr, stageEl.classList.contains('on-sat')].join('|');
+    if (!force && fkey === lastFireKey) return;
+    lastFireKey = fkey;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     var set = fireState.key ? fires[fireState.key] : null;
@@ -479,7 +502,7 @@
       if (p.day >= dmax - 1 && dmax < SEASON_DAYS - 1) continue;
       x = tx + k * p.wx; y = ty + k * p.wy;
       if (x < -5 || y < -5 || x > W + 5 || y > H + 5) continue;
-      ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832);
+      if (r < 1.8) { ctx.rect(x - r, y - r, 2 * r, 2 * r); } else { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832); }
     }
     ctx.fill();
     if (dmax < SEASON_DAYS - 1) {
@@ -514,7 +537,7 @@
     s.layers.forEach(function (n) { if (!(satOn && COVERED_BY_SAT[n])) want[n] = 1; });
     Object.keys(layers).forEach(function (n) { setLayer(n, !!want[n]); });
     assets.sat.forEach(function (sat) {
-      var on = satOn && sat.meta.group === satGroup;
+      var on = satOn && (sat.meta.group === satGroup || (UNDER[satGroup] || []).indexOf(sat.meta.group) >= 0);
       if (on !== sat.on) { sat.on = on; fade(sat.el, on, 650); }
     });
     fade(dimRect, satOn && s.dim, 500);
@@ -566,10 +589,11 @@
     buildStage();
     setWind(schematicField(), false);
     setStep(0);
+    var byCard = narrowMQ.matches;
     var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) setStep(+e.target.getAttribute('data-step')); });
-    }, { rootMargin: '-50% 0px -49% 0px', threshold: 0 });
-    stepEls.forEach(function (st) { io.observe(st); });
+      entries.forEach(function (e) { if (e.isIntersecting) setStep(+e.target.closest('.step').getAttribute('data-step')); });
+    }, byCard ? { rootMargin: '0px 0px -40% 0px', threshold: 0 } : { rootMargin: '-50% 0px -49% 0px', threshold: 0 });
+    stepEls.forEach(function (st) { io.observe(byCard ? (st.querySelector('.panel') || st) : st); });
   }
 
   /* ------------------------------------------------------------ data written by the pipeline (all optional) */
@@ -586,7 +610,7 @@
       }
       if (a.photo && a.photo.file) {
         photo.onload = function () { assets.photo = a.photo; refreshStep(); };
-        photo.src = a.photo.file;
+        photo.src = narrowMQ.matches && a.photo.file_m ? a.photo.file_m : a.photo.file;
       }
       if (assets.sat.length) { focus = null; refreshStep(); }
     }).catch(function () { /* without imagery the vector map stands on its own */ });
@@ -608,11 +632,13 @@
       burntData = b;
       var yrs = Object.keys(b.seasons).sort(), cur = b.seasons[yrs[yrs.length - 1]], prev = yrs.length > 1 ? b.seasons[yrs[yrs.length - 2]] : null;
       var sec = document.getElementById('live'), part = document.getElementById('live-burnt');
+      var same = prev && Math.round(cur.state_share * 100) === Math.round(prev.state_share * 100);
+      var pct = function (v) { return (same ? (v * 100).toFixed(1) : Math.round(v * 100)) + '%'; };
       if (!sec || !part) return;
       sec.hidden = false; part.hidden = false;
       part.querySelector('.burnt-lede').textContent = 'Sentinel-2 shows a burn scar at least once this season, 15 September to ' +
-        longDate(new Date(cur.to + 'T00:00:00Z')) + ', on about ' + Math.round(cur.state_share * 100) + '% of Punjab’s cloud-free land' +
-        (prev ? ', against about ' + Math.round(prev.state_share * 100) + '% over the whole of ' + yrs[yrs.length - 2] + '.' : '.');
+        longDate(new Date(cur.to + 'T00:00:00Z')) + ', on about ' + pct(cur.state_share) + ' of Punjab’s cloud-free land' +
+        (prev ? ', against about ' + pct(prev.state_share) + ' over the whole of ' + yrs[yrs.length - 2] + '.' : '.');
       renderChart(part.querySelector('[data-chart="burnt"]'));
     }).catch(function () { /* the chart stays hidden until the weekly estimate exists */ });
   }
@@ -843,31 +869,58 @@
     },
 
     explorer: function (el) {
-      var input = document.getElementById('effect-input'), out = document.getElementById('effect-out'), box = document.getElementById('effect-res');
-      if (!input) return;
+      var input = document.getElementById('effect-input'), res = document.getElementById('effect-res'), scaleEl = document.getElementById('effect-scale');
+      if (!input || !res) return;
       var M = D.model, perPoint = M.deathsPerAcre * M.enrolledLakhAcres * 1e5 / 100;
       var deaths = function (e) { return perPoint * e; };
-      var draw = function () {
-        var e = +input.value, dth = deaths(e), pub = M.publicFixedCrore + M.publicPerPointCrore * e, perDeath = pub * 100 / dth;
-        out.textContent = (e % 1 ? e.toFixed(1) : e) + (e === 1 ? ' point' : ' points');
-        box.innerHTML = '<div><div class="k">Acres no longer burnt</div><div class="v">' + (M.enrolledLakhAcres * e / 100).toFixed(1) + ' lakh</div></div>' +
-          '<div><div class="k">Early deaths averted a year</div><div class="v">about ' + fmt(roundAbout(dth)) + '</div></div>' +
-          '<div><div class="k">Public money a year</div><div class="v">' + inr(pub) + ' crore</div></div>' +
-          '<div><div class="k">Public money per death averted</div><div class="v">' + inr(perDeath) + ' lakh</div></div>';
-        var w = Math.max(280, el.clientWidth), h = 230, m = { l: 8, r: 14, t: 22, b: 30 }, f = frame(el, h), g = f.svg;
-        var x = d3.scaleLinear().domain([0, 20]).range([m.l, w - m.r]), y = d3.scaleLinear().domain([0, deaths(20)]).nice(4).range([h - m.b, m.t]);
-        g.append('rect').attr('x', x(M.trialLow)).attr('width', x(M.trialHigh) - x(M.trialLow)).attr('y', m.t).attr('height', h - m.b - m.t).style('fill', 'var(--ember-soft)');
-        txt(g, x(M.trialLow) + 4, m.t + 14, '2019 trial', 'lab-ember');
-        y.ticks(4).forEach(function (t) {
-          g.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(t)).attr('y2', y(t)).style('stroke', t ? 'var(--rule-2)' : 'var(--rule)');
-          if (t) txt(g, m.l, y(t) - 4, fmt(t) + (t === y.ticks(4).slice(-1)[0] ? ' deaths averted a year' : ''));
+      var pub = function (e) { return M.publicFixedCrore + M.publicPerPointCrore * e; };
+      var perDeath = function (e) { return pub(e) * 100 / deaths(e); };                  // rupees lakh per death averted
+      var lo = +input.min, hi = +input.max;
+      var pos = function (v) { return 'calc(9px + (100% - 18px) * ' + ((v - lo) / (hi - lo)).toFixed(4) + ')'; };
+      if (scaleEl && !scaleEl.childNodes.length) {
+        var band = document.createElement('span');
+        band.className = 'band'; band.style.left = pos(M.trialLow);
+        band.style.width = 'calc((100% - 18px) * ' + ((M.trialHigh - M.trialLow) / (hi - lo)).toFixed(4) + ')';
+        scaleEl.appendChild(band);
+        [[1, '1', ''], [5, '5', 'pass mark'], [10, '10', 'our assumption'], [15, '15', ''], [20, '20', '']].forEach(function (t) {
+          var sp = document.createElement('span');
+          sp.className = 'tick'; sp.style.left = pos(t[0]);
+          sp.innerHTML = '<b>' + t[1] + '</b>' + (t[2] ? t[2] : '');
+          scaleEl.appendChild(sp);
         });
-        [0, 5, 10, 15, 20].forEach(function (t) { txt(g, x(t), h - 10, t, null, t ? (t === 20 ? 'end' : 'middle') : 'start'); });
-        txt(g, w - m.r, h - 10 - 14, 'effect, percentage points', null, 'end');
-        g.append('line').attr('x1', x(M.passMark)).attr('x2', x(M.passMark)).attr('y1', m.t).attr('y2', h - m.b).style('stroke', 'var(--ink-2)').style('stroke-dasharray', '3 3');
-        txt(g, x(M.passMark) + 4, h - m.b - 8, 'pass mark', null, 'start');
-        g.append('line').attr('x1', x(0)).attr('x2', x(20)).attr('y1', y(0)).attr('y2', y(deaths(20))).style('stroke', 'var(--ink)').style('stroke-width', '2px');
-        g.append('circle').attr('cx', x(e)).attr('cy', y(dth)).attr('r', 6).style('fill', 'var(--field)');
+      }
+      var draw = function () {
+        var e = +input.value, et = (e % 1 ? e.toFixed(1) : e) + (e === 1 ? ' point' : ' points');
+        res.innerHTML = 'At an effect of <b>' + et + '</b>, about <b>' + fmt(roundAbout(deaths(e))) + ' early deaths</b> are averted a year and ' +
+          (M.enrolledLakhAcres * e / 100).toFixed(1) + ' lakh fewer acres burn. Public money comes to ' + inr(pub(e)) +
+          ' crore a year, or about <b>' + inr(perDeath(e)) + ' lakh per death averted</b>.';
+        var w = Math.max(280, el.clientWidth), narrow = w < 600, gap = 44, pw = narrow ? w : (w - gap) / 2, ph = 236;
+        var h = narrow ? ph * 2 + 36 : ph, g = frame(el, h).svg;
+        var panel = function (p, title, fn, dom, fmtY, ref) {
+          var m = { l: 52, r: 12, t: 34, b: 30 };
+          var x = d3.scaleLinear().domain([0, 20]).range([m.l, pw - m.r]);
+          var y = d3.scaleLinear().domain(dom).nice(4).range([ph - m.b, m.t]);
+          txt(p, 0, 14, title, 'lab-strong');
+          p.append('rect').attr('x', x(M.trialLow)).attr('width', x(M.trialHigh) - x(M.trialLow)).attr('y', m.t).attr('height', ph - m.b - m.t).style('fill', 'var(--ember-soft)');
+          y.ticks(4).forEach(function (t) {
+            p.append('line').attr('x1', m.l).attr('x2', pw - m.r).attr('y1', y(t)).attr('y2', y(t)).style('stroke', t ? 'var(--rule-2)' : 'var(--rule)');
+            txt(p, m.l - 8, y(t) + 4, fmtY(t), null, 'end');
+          });
+          [0, 5, 10, 15, 20].forEach(function (t) { txt(p, x(t), ph - 9, t, null, 'middle'); });
+          p.append('line').attr('x1', x(M.passMark)).attr('x2', x(M.passMark)).attr('y1', m.t).attr('y2', ph - m.b).style('stroke', 'var(--ink-3)').style('stroke-dasharray', '3 3');
+          if (ref) {
+            p.append('line').attr('x1', m.l).attr('x2', pw - m.r).attr('y1', y(ref)).attr('y2', y(ref)).style('stroke', 'var(--field)').style('stroke-width', '1.5px').style('stroke-dasharray', '6 4');
+            txt(p, pw - m.r, y(ref) - 7, 'value of a statistical life, Indian case', 'halo', 'end').style('fill', 'var(--field)').style('font-weight', 600);
+          }
+          var pts = d3.range(0.5, 20.0001, 0.25).map(function (v) { return [x(v), y(Math.min(fn(v), y.domain()[1]))]; });
+          p.append('path').attr('d', d3.line()(pts)).style('fill', 'none').style('stroke', 'var(--ink)').style('stroke-width', '2px');
+          var cx = x(e), cy = y(Math.min(fn(e), y.domain()[1]));
+          p.append('line').attr('x1', cx).attr('x2', cx).attr('y1', m.t).attr('y2', ph - m.b).style('stroke', 'var(--field)').style('stroke-width', '1.2px');
+          p.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 6).style('fill', 'var(--field)').style('stroke', 'var(--clear)').style('stroke-width', '2px');
+        };
+        panel(g.append('g'), 'Early deaths averted a year', deaths, [0, deaths(20)], function (v) { return fmt(v); });
+        panel(g.append('g').attr('transform', narrow ? 'translate(0,' + (ph + 36) + ')' : 'translate(' + (pw + gap) + ',0)'),
+          'Public money per death averted, \u20b9 lakh', perDeath, [0, perDeath(0.5)], function (v) { return fmt(v); }, M.vslLakh);
       };
       if (!input._wired) { input.addEventListener('input', draw); input._wired = true; }
       draw();
@@ -919,7 +972,7 @@
       [[cmp, 'var(--ink-3)', '4 3'], [cur, 'var(--ember)', null]].forEach(function (s) {
         g.append('path').attr('d', line(s[0].values)).style('fill', 'none').style('stroke', s[1]).style('stroke-width', '2.2px').style('stroke-dasharray', s[2]);
         var n = s[0].values.length - 1;
-        if (n >= 0) txt(g, x(n) + 6, y(s[0].values[n]) + 4, s[0].season + ': ' + fmt(s[0].values[n]), 'lab-strong').style('fill', s[1]);
+        if (n >= 0) txt(g, x(n) + 6, y(s[0].values[n]) + 4, s[0].season + (s[0] === cmp ? ' season' : '') + ': ' + fmt(s[0].values[n]), 'lab-strong').style('fill', s[1]);
       });
     }
   };
@@ -977,16 +1030,15 @@
   window.addEventListener('scroll', function () {
     if (ticking) return;
     ticking = true;
-    window.requestAnimationFrame(function () { ticking = false; updateScrub(); updateAir(); });
+    window.requestAnimationFrame(function () { ticking = false; updateScrub(); });
   }, { passive: true });
   var lastW = window.innerWidth;
   window.addEventListener('resize', function () {
     if (mapOK) resizeStage();
     if (Math.abs(window.innerWidth - lastW) > 4) { lastW = window.innerWidth; renderAll(); }
-    updateAir();
   });
   var schemeMQ = window.matchMedia('(prefers-color-scheme: dark)');
-  if (schemeMQ.addEventListener) schemeMQ.addEventListener('change', function () { root.style.removeProperty('--page'); updateAir(); if (mapOK) renderMap(); renderAll(); });
+  if (schemeMQ.addEventListener) schemeMQ.addEventListener('change', function () { root.style.removeProperty('--page'); if (mapOK) { renderMap(); drawFires(true); } renderAll(); });
 
   labelTables();
   if (mapOK) initStage();

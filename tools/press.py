@@ -35,7 +35,7 @@ FIGURES = [("fig-counts", "figure-1-fire-counts-and-burnt-area"), ("fig-clock", 
 
 FIG_CSS = """
 .chapter > * { max-width: 50rem !important; }
-sup.refs, .data-link, .calc-row { display: none !important; }
+sup.refs, .data-link, .calc-row, .explorer-control { display: none !important; }
 .fig { margin: 0 !important; padding: 30px 34px 24px !important; background: #fff; }
 .press-credit { font-family: var(--sans); font-size: 0.76rem; line-height: 1.45; color: var(--ink-3); margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rule-2); }
 """
@@ -94,6 +94,9 @@ async def main():
                 path = OUT / "key-messages" / f"{name}-{label}.png"
                 await (await page.query_selector("#card")).screenshot(path=str(path))
                 made.append(path)
+        await page.goto(f"{base}/press/source/cards.html?n=0&f=og")
+        await page.wait_for_selector("body[data-ready]")
+        await (await page.query_selector("#card")).screenshot(path=str(OUT / "social-card.png"))
         await page.close()
         # figures from the brief, at twice the screen resolution
         ctx = await browser.new_context(viewport={"width": 1300, "height": 900}, device_scale_factor=2)
@@ -131,9 +134,20 @@ async def main():
                                 [title, subtitle, "The Clean Field Contract, policy brief, November 2026. jakobbilan.github.io/clean-field-contract"])
             await page.evaluate(f"document.querySelector('.step[data-step=\"{step}\"]').scrollIntoView({{block: 'center'}})")
             await page.wait_for_timeout(2600)
-            path = OUT / "maps" / f"{name}.png"
-            await page.screenshot(path=str(path))
+            path = OUT / "maps" / f"{name}.jpg"          # photographs compress far better as JPEG
+            await page.screenshot(path=str(path), type="jpeg", quality=88)
             made.append(path)
+        await ctx.close()
+        # a clean map for the one-page summary: the smoke and the season's wind, without captions
+        ctx = await browser.new_context(viewport={"width": 1600, "height": 720}, device_scale_factor=1.5, reduced_motion="reduce")
+        page = await ctx.new_page()
+        await page.goto(f"{base}/index.html", wait_until="networkidle")
+        await page.add_style_tag(content=MAP_CSS + ".stage .credit, .stage .hud { display: none !important; }")
+        await page.set_viewport_size({"width": 1601, "height": 720})
+        await page.wait_for_timeout(500)
+        await page.evaluate("document.querySelector('.step[data-step=\"2\"]').scrollIntoView({block: 'center'})")
+        await page.wait_for_timeout(2600)
+        await page.screenshot(path=str(OUT / "source" / "summary-map.jpg"), type="jpeg", quality=90)
         await ctx.close()
         # one-page summary
         page = await browser.new_page(viewport={"width": 794, "height": 1123})
@@ -147,7 +161,7 @@ async def main():
         await browser.close()
     httpd.shutdown()
     # thumbnails for the page
-    for path in [m for m in made if m.suffix == ".png"] + [OUT / "thumbs" / "summary.png"]:
+    for path in [m for m in made if m.suffix in (".png", ".jpg")] + [OUT / "thumbs" / "summary.png"]:
         im = Image.open(path).convert("RGB")
         w = 720 if "portrait" not in path.name else 420
         im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
@@ -180,7 +194,7 @@ Contents
   clean-field-contract-summary.pdf   One A4 page: the problem, the evidence, the proposal, costs and recommendations
   key-messages/                      Six messages, each as a landscape (1600 x 900) and a portrait (1080 x 1350) image
   figures/                           The brief's figures with titles, notes and sources, at twice screen resolution
-  maps/                              Three maps (1600 x 900): smoke and wind, fires in 2021, the six districts
+  maps/                              Three maps (1600 x 900, JPEG): smoke and wind, fires in 2021, the six districts
   data/                              The data behind Figures 1, 3 and 5, and a register of every figure's source
 
 Reuse

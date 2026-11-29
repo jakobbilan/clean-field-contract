@@ -9,6 +9,13 @@
 <meta property="og:title" content="The Clean Field Contract">
 <meta property="og:description" content="A proposal to pay Punjab’s farmers ₹2,500 an acre for a paddy field left unburnt, ₹500 of it at enrolment, with every enrolled plot checked by satellite.">
 <meta property="og:type" content="article">
+<meta property="og:url" content="https://jakobbilan.github.io/clean-field-contract/">
+<meta property="og:image" content="https://jakobbilan.github.io/clean-field-contract/press/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Clean Field Contract: a proposal to pay Punjab’s farmers for paddy fields left unburnt.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://jakobbilan.github.io/clean-field-contract/">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232c6a4d'/%3E%3Crect x='6' y='6' width='9' height='9' fill='%23e8d7a3'/%3E%3Crect x='17' y='6' width='9' height='9' fill='%23e8d7a3'/%3E%3Crect x='6' y='17' width='9' height='9' fill='%23e8d7a3'/%3E%3Crect x='17' y='17' width='9' height='9' fill='%23b8371a'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/stix-two-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -232,16 +239,18 @@
 
   <figure class="fig" id="fig-explorer">
     <h3><span class="fn">Figure 8</span>What the contract achieves at different effect sizes</h3>
-    <p class="fig-sub">Set the effect on the unburnt share of enrolled land that you consider plausible. Figures are for one year once the scheme covers all of Punjab.</p>
-    <div class="calc-row">
-      <label for="effect-input">Effect, percentage points</label>
-      <input id="effect-input" type="range" min="0.5" max="20" step="0.5" value="10">
-      <output id="effect-out" for="effect-input">10 points</output>
+    <p class="fig-sub">Move the slider to the effect on burning in enrolled villages that you find plausible. Results are for one year once the scheme covers all of Punjab.</p>
+    <div class="explorer-control">
+      <label for="effect-input">Effect on the unburnt share of enrolled land, in percentage points</label>
+      <div class="slider-wrap">
+        <input id="effect-input" type="range" min="0.5" max="20" step="0.5" value="10" aria-describedby="effect-res">
+        <div class="slider-scale" id="effect-scale" aria-hidden="true"></div>
+      </div>
     </div>
-    <div class="calc-out four" id="effect-res" aria-live="polite"></div>
-    <div class="chart" data-chart="explorer" role="img" aria-label="Early deaths averted each year rise in proportion to the effect: about 2,200 at 5 points, 4,300 at 10 points and 8,700 at 20 points. The trial measured 7.7 to 11.5 points among likely burners."></div>
-    <p class="fig-notes">Shaded: the effects measured in the 2019 trial, 7.7 to 11.5 points, which paid ₹800 an acre and enrolled only farmers likely to burn. The contract pays ₹2,500 to every grower who enrols, so the two are not directly comparable. With the workbook’s central values, the model’s net present value is positive for any effect above 0.21 points. Public money includes payments to farmers who would not have burned in any case.</p>
-    <p class="fig-source">Sources: our cost model, workbook of 27 October 2026<sup class="refs"><a href="#r-model">36</a></sup>; Jack et al. (2025) for the trial range.<sup class="refs"><a href="#r-jack2025">5</a></sup></p>
+    <p class="explorer-read" id="effect-res" aria-live="polite">At an effect of 10 points, about 4,300 early deaths are averted a year and 5.4 lakh fewer acres burn. Public money comes to ₹755 crore a year, or about ₹17 lakh per death averted.</p>
+    <div class="chart" data-chart="explorer" role="img" aria-label="Left: early deaths averted a year rise in proportion to the effect, to about 4,300 at 10 points. Right: public money per death averted falls as the effect grows, to about 17 lakh rupees at 10 points, far below the value of a statistical life of about 127 lakh rupees."></div>
+    <p class="fig-notes">Shaded: the effects measured in the 2019 trial, 7.7 to 11.5 points, which paid ₹800 an acre to farmers likely to burn; the contract pays ₹2,500 to every grower who enrols, so the two are not directly comparable. Dashed: the 5-point pass mark at which the Centre and Delhi start to pay. The value of a statistical life in our model’s Indian case is about ₹1.27 crore, or ₹127 lakh, in 2027; above an effect of about 1.3 points, public money per death averted is lower than that. With the workbook’s central values, the net present value is positive for any effect above 0.21 points. Public money includes payments to farmers who would not have burned in any case.</p>
+    <p class="fig-source">Sources: our cost model, workbook of 27 October 2026<sup class="refs"><a href="#r-model">36</a></sup>; Jack et al. (2025) for the trial range<sup class="refs"><a href="#r-jack2025">5</a></sup>; Robinson, Hammitt and O’Keeffe (2019) for the value of a statistical life.<sup class="refs"><a href="#r-robinson2019">37</a></sup></p>
   </figure>
 
   <p>Our central assumption is a 10-point effect on all enrolled land. The trial measured 7.7 to 11.5 points at ₹800 an acre, but only among farmers likely to burn; the contract pays more than three times as much, to every paddy grower who enrols.<sup class="refs"><a href="#r-jack2025">5</a></sup> At 10 points about 5.4 lakh fewer acres burn and about 4,300 early deaths are averted each year once the scheme covers all of Punjab.<sup class="refs"><a href="#r-model">36</a></sup></p>
@@ -259,7 +268,7 @@
     <ol class="route">
       <li><p class="r-when">December 2026</p><div class="r-body">
         <p class="r-what">Punjab notifies the contract</p>
-        <p>The notification comes before the election code applies. The Assembly’s term ends on 16 March 2027, and polling is expected in late February or early March.<sup class="refs"><a href="#r-jagran2026">37</a></sup></p>
+        <p>The notification comes before the election code applies. The Assembly’s term ends on 16 March 2027, and polling is expected in late February or early March.<sup class="refs"><a href="#r-jagran2026">38</a></sup></p>
         <div class="r-meta"><div><p class="r-k">If it falls short</p><p>If no money is set aside before enrolment, the scheme starts in half the villages of the six highest-damage districts: lower total benefit, higher benefit per rupee.</p></div></div>
       </div></li>
       <li><p class="r-when">June to September 2027</p><div class="r-body">
@@ -274,7 +283,7 @@
       </div></li>
       <li><p class="r-when">November and December 2027</p><div class="r-body">
         <p class="r-what">Checks</p>
-        <p>Sentinel-2 burnt-area maps cover every enrolled plot. Sentinel-2 passes about every five days, and fields burnt and tilled in between can be missed, so Landsat images through NASA’s harmonised HLS product serve as a second look, which brings a clear view every 1.6 days on average.<sup class="refs"><a href="#r-ceew2026">26</a><a href="#r-hls">14</a></sup> A plot flagged as burnt is checked against a second, independent source, and payment is refused only if both show a burn, because satellite data alone are not a sound basis for such decisions.<sup class="refs"><a href="#r-misra2026">38</a></sup> Field staff inspect a random sample of plots before tilling, after which burnt and unburnt plots look alike.<sup class="refs"><a href="#r-jack2025">5</a></sup> Farmers can appeal within 15 days. For a contested plot, the scheme buys high-resolution commercial images of the dates in question; at about ₹250 per km² they are too costly for routine use across the state.<sup class="refs"><a href="#r-ceew2026">26</a></sup></p>
+        <p>Sentinel-2 burnt-area maps cover every enrolled plot. Sentinel-2 passes about every five days, and fields burnt and tilled in between can be missed, so Landsat images through NASA’s harmonised HLS product serve as a second look, which brings a clear view every 1.6 days on average.<sup class="refs"><a href="#r-ceew2026">26</a><a href="#r-hls">14</a></sup> A plot flagged as burnt is checked against a second, independent source, and payment is refused only if both show a burn, because satellite data alone are not a sound basis for such decisions.<sup class="refs"><a href="#r-misra2026">39</a></sup> Field staff inspect a random sample of plots before tilling, after which burnt and unburnt plots look alike.<sup class="refs"><a href="#r-jack2025">5</a></sup> Farmers can appeal within 15 days. For a contested plot, the scheme buys high-resolution commercial images of the dates in question; at about ₹250 per km² they are too costly for routine use across the state.<sup class="refs"><a href="#r-ceew2026">26</a></sup></p>
         <div class="r-meta"><div><p class="r-k">Target</p><p>At most 5% of clean farmers wrongly refused, in random field checks.</p></div><div><p class="r-k">If it falls short</p><p>A baler’s receipt counts as a third proof. The benefit falls slightly: in 2022, 54 of 348 surveyed farmers who gave straw to a baler also burnt some of it.<sup class="refs"><a href="#r-ceew2024">28</a></sup></p></div></div>
       </div></li>
       <li><p class="r-when">December 2027</p><div class="r-body">
@@ -317,14 +326,14 @@
 <section class="chapter media" id="media">
   <h2>Media materials</h2>
   <p>Journalists, officials and campaigners are welcome to reuse the summary, key messages, figures and maps below. Please credit “Abbasov et al. (2026), The Clean Field Contract, policy brief” and keep the sources shown on each image.</p>
-  <p class="media-all"><a href="press/clean-field-contract-media-pack.zip" download>Download the full media pack</a> <span>ZIP, 8.6 MB: the summary, 12 key-message images, 8 figures, 3 maps and the data</span></p>
+  <p class="media-all"><a href="press/clean-field-contract-media-pack.zip" download>Download the full media pack</a> <span>ZIP, 5.4 MB: the summary, 12 key-message images, 8 figures, 3 maps and the data</span></p>
 
   <h3 class="sub">One-page summary</h3>
   <div class="media-summary">
     <a href="press/clean-field-contract-summary.pdf"><img src="press/thumbs/summary.jpg" width="720" height="1018" alt="The one-page summary of the brief" loading="lazy"></a>
     <div>
-      <p>The problem, the evidence, the proposal, its costs and the five recommendations on one A4 page, with the suggested citation.</p>
-      <p class="media-links"><a href="press/clean-field-contract-summary.pdf" download>PDF, 217 KB</a></p>
+      <p>The case, a map of the smoke and the season’s wind, the evidence, the proposal, its costs and the five recommendations on one A4 page, with the suggested citation.</p>
+      <p class="media-links"><a href="press/clean-field-contract-summary.pdf" download>PDF, 782 KB</a></p>
     </div>
   </div>
 
@@ -348,15 +357,15 @@
       <li><img src="press/thumbs/figure-4-what-has-been-tried.jpg" width="720" height="668" alt="Figure 4. What has been tried, 2015 to 2026" loading="lazy"><p class="media-cap">Figure 4. What has been tried, 2015 to 2026</p><p class="media-links"><a href="press/figures/figure-4-what-has-been-tried.png" download>PNG, 300 KB</a></p></li>
       <li><img src="press/thumbs/figure-5-trial-results.jpg" width="720" height="468" alt="Figure 5. Results of the 2019 trial" loading="lazy"><p class="media-cap">Figure 5. Results of the 2019 trial</p><p class="media-links"><a href="press/figures/figure-5-trial-results.png" download>PNG, 157 KB</a></p></li>
       <li><img src="press/thumbs/figure-7-who-pays.jpg" width="720" height="419" alt="Figure 7. Who pays for each enrolled acre" loading="lazy"><p class="media-cap">Figure 7. Who pays for each enrolled acre</p><p class="media-links"><a href="press/figures/figure-7-who-pays.png" download>PNG, 135 KB</a></p></li>
-      <li><img src="press/thumbs/figure-8-effect-at-10-points.jpg" width="720" height="592" alt="Figure 8. What the contract achieves at a 10-point effect" loading="lazy"><p class="media-cap">Figure 8. What the contract achieves at a 10-point effect</p><p class="media-links"><a href="press/figures/figure-8-effect-at-10-points.png" download>PNG, 206 KB</a></p></li>
-      <li><img src="press/thumbs/figure-9-route-to-statewide-payments.jpg" width="720" height="1533" alt="Figure 9. Route to statewide payments, with targets and fallbacks" loading="lazy"><p class="media-cap">Figure 9. Route to statewide payments, with targets and fallbacks</p><p class="media-links"><a href="press/figures/figure-9-route-to-statewide-payments.png" download>PNG, 678 KB</a></p></li>
+      <li><img src="press/thumbs/figure-8-effect-at-10-points.jpg" width="720" height="642" alt="Figure 8. What the contract achieves at a 10-point effect" loading="lazy"><p class="media-cap">Figure 8. What the contract achieves at a 10-point effect</p><p class="media-links"><a href="press/figures/figure-8-effect-at-10-points.png" download>PNG, 277 KB</a></p></li>
+      <li><img src="press/thumbs/figure-9-route-to-statewide-payments.jpg" width="720" height="1533" alt="Figure 9. Route to statewide payments, with targets and fallbacks" loading="lazy"><p class="media-cap">Figure 9. Route to statewide payments, with targets and fallbacks</p><p class="media-links"><a href="press/figures/figure-9-route-to-statewide-payments.png" download>PNG, 677 KB</a></p></li>
   </ol>
 
   <h3 class="sub">Maps</h3>
   <ol class="media-list">
-      <li><img src="press/thumbs/map-1-smoke-and-wind.jpg" width="720" height="405" alt="Smoke from Punjab’s fields drifts towards Delhi, with the season’s average wind" loading="lazy"><p class="media-cap">Smoke from Punjab’s fields drifts towards Delhi, with the season’s average wind</p><p class="media-links"><a href="press/maps/map-1-smoke-and-wind.png" download>PNG, 2.1 MB</a></p></li>
-      <li><img src="press/thumbs/map-2-fires-2021.jpg" width="720" height="405" alt="Fires detected in Punjab, 15 September to 30 November 2021" loading="lazy"><p class="media-cap">Fires detected in Punjab, 15 September to 30 November 2021</p><p class="media-links"><a href="press/maps/map-2-fires-2021.png" download>PNG, 1.8 MB</a></p></li>
-      <li><img src="press/thumbs/map-3-six-districts.jpg" width="720" height="405" alt="The six districts that cause about 40% of the damage, with this season’s fire detections" loading="lazy"><p class="media-cap">The six districts that cause about 40% of the damage, with this season’s fire detections</p><p class="media-links"><a href="press/maps/map-3-six-districts.png" download>PNG, 1.2 MB</a></p></li>
+      <li><img src="press/thumbs/map-1-smoke-and-wind.jpg" width="720" height="405" alt="Smoke from Punjab’s fields drifts towards Delhi, with the season’s average wind" loading="lazy"><p class="media-cap">Smoke from Punjab’s fields drifts towards Delhi, with the season’s average wind</p><p class="media-links"><a href="press/maps/map-1-smoke-and-wind.jpg" download>JPEG, 401 KB</a></p></li>
+      <li><img src="press/thumbs/map-2-fires-2021.jpg" width="720" height="405" alt="Fires detected in Punjab, 15 September to 30 November 2021" loading="lazy"><p class="media-cap">Fires detected in Punjab, 15 September to 30 November 2021</p><p class="media-links"><a href="press/maps/map-2-fires-2021.jpg" download>JPEG, 399 KB</a></p></li>
+      <li><img src="press/thumbs/map-3-six-districts.jpg" width="720" height="405" alt="The six districts that cause about 40% of the damage, with this season’s fire detections" loading="lazy"><p class="media-cap">The six districts that cause about 40% of the damage, with this season’s fire detections</p><p class="media-links"><a href="press/maps/map-3-six-districts.jpg" download>JPEG, 331 KB</a></p></li>
   </ol>
 
   <h3 class="sub">Data</h3>
@@ -402,6 +411,7 @@
     <li id="r-pib2024">Ministry of Environment, Forest and Climate Change (2024). Amendment Rules on environmental compensation for stubble burning, notification G.S.R. 690(E) of 6 November 2024. Press Information Bureau. <a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2071574">pib.gov.in</a></li>
     <li id="r-design">Abbasov, E., Bilan, J., Goncalves, T., Isgandarli, N., King, J., Philip, A. M. and Zatti, C. (2026). Clean Field Contract: technical documentation (19 October 2026) and design, delivery and fallback notes for Weeks 7 to 9. Unpublished course documents.</li>
     <li id="r-model">Abbasov, E., Bilan, J., Goncalves, T., Isgandarli, N., King, J., Philip, A. M. and Zatti, C. (2026). Clean Field Contract cost-benefit model, workbook of 27 October 2026, and accompanying note. Unpublished course documents. Deaths averted use 380 deaths per 1% cut in Punjab’s post-monsoon burning from Lan et al. (2022).</li>
+    <li id="r-robinson2019">Robinson, L. A., Hammitt, J. K. and O’Keeffe, L. (2019). Valuing mortality risk reductions in global benefit-cost analysis. <i>Journal of Benefit-Cost Analysis</i> 10(S1), 15–50. <a href="https://doi.org/10.1017/bca.2018.26">doi.org/10.1017/bca.2018.26</a></li>
     <li id="r-jagran2026">Daily Jagran (2026). Assembly elections in 5 states including UP and Punjab likely between Feb 24–March 8; date announcement may be delayed. Gives 16 March 2027 as the end of the Punjab Assembly’s term. <a href="https://www.thedailyjagran.com/india/news/assembly-elections-in-5-states-including-up-and-punjab-likely-between-feb-24march-8-date-announcement-may-be-delayed-10337262">thedailyjagran.com</a></li>
     <li id="r-misra2026">Misra, P., Hayashida, S., Moriyama, M. and Araki, H. (2026). Limitations of interpreting orbiting satellite-based fire detection for crop residue burning: has rice straw burning in northwest India decreased in recent years? <i>International Journal of Applied Earth Observation and Geoinformation</i> 152, 105418, pp. 15–16.</li>
     <li id="r-laidlaw2005">Laidlaw, D. H., Kirby, R. M., Jackson, C. D., Davidson, J. S., Miller, T. S., da Silva, M., Warren, W. H. and Tarr, M. J. (2005). Comparing 2D vector field visualization methods: a user study. <i>IEEE Transactions on Visualization and Computer Graphics</i> 11(1), 59–70. <a href="https://www-old.cs.utah.edu/~kirby/Publications/Kirby-10.pdf">cs.utah.edu</a></li>
@@ -412,7 +422,7 @@
     <p>Elchin Abbasov, Jakob Bilan, Timeo Goncalves, Narmin Isgandarli, Jack King, Ann Mary Philip and Cosimo Zatti wrote this brief for the course PP425 Strategic Policymaking at the London School of Economics and Political Science. The views are their own and not those of LSE or of any government.</p>
     <h3>Maps</h3>
     <p>India’s boundary and state lines: INDIAN-SHAPEFILES by datta07 (MIT licence), simplified; Punjab’s 22 districts from the same source, with Malerkotla, created in 2021, shown within Sangrur. Coast and rivers: Natural Earth. Satellite images: NASA Global Imagery Browse Services, with Blue Marble Next Generation (a cloud-free MODIS composite) for the overview, VIIRS on Suomi NPP for 11 November 2021, and NASA HLS at 30 m for the field view.<sup class="refs"><a href="#r-hls">14</a></sup> Photograph: burning of rice residue in south-east Punjab before the wheat season, 2011, by Neil Palmer (CIAT), <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:NP_India_burning_48_(6315309342).jpg">Wikimedia Commons</a>.</p>
-    <p>Wind is drawn as evenly spaced streamlines of the season-mean flow, because readers follow the path of a flow more accurately from integral curves that show direction than from grids of arrows.<sup class="refs"><a href="#r-laidlaw2005">39</a></sup> The field is the mean of daily eastward and northward wind 50 m above the ground on the MERRA-2 grid.<sup class="refs"><a href="#r-power">8</a></sup></p>
+    <p>Wind is drawn as evenly spaced streamlines of the season-mean flow, because readers follow the path of a flow more accurately from integral curves that show direction than from grids of arrows.<sup class="refs"><a href="#r-laidlaw2005">40</a></sup> The field is the mean of daily eastward and northward wind 50 m above the ground on the MERRA-2 grid.<sup class="refs"><a href="#r-power">8</a></sup></p>
     <p class="live-stamp">Satellite fire detections are refreshed once a day from 15 September to 20 December by a scheduled script that queries NASA FIRMS<span data-live="updatedLine"></span>. The official figures quoted in the text are updated by hand.</p>
     <p>Typefaces: STIX Two Text and Fira Sans (SIL Open Font Licence). Charts drawn with D3. Burnt-land estimates and the 30 m field image contain modified Copernicus Sentinel data (2025–2026). Code, data and a register of every figure’s source are in the repository this page is published from.</p>
   </div>
