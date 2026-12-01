@@ -13,8 +13,8 @@
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; }
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-ext-400-normal.woff2") format("woff2"); font-weight: 400 500; unicode-range: U+20B9; }
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-ext-600-normal.woff2") format("woff2"); font-weight: 600; unicode-range: U+20B9; }
-:root { --ink: #1d2327; --ink-2: #48535a; --ink-3: #5b666c; --rule: #d4dada; --ember: #b8371a; --ember-soft: rgba(184, 55, 26, 0.13);
-  --field: #2c6a4d; --centre: #33557a; --delhi: #946a12; --land: #e9eceb; --land-line: #9aa5a5; }
+:root { --ink: #1d2327; --ink-2: #48535a; --ink-3: #5b666c; --rule: #d4dada; --ember: #c8501f; --ember-soft: rgba(200, 80, 31, 0.13);
+  --field: #2e6a96; --centre: #5f8fb6; --delhi: #9fc0da; --land: #e9eceb; --land-line: #9aa5a5; }
 * { box-sizing: border-box; margin: 0; }
 body { background: #8a9396; }
 #card { position: relative; background: #ffffff; color: var(--ink); overflow: hidden; }
@@ -180,7 +180,7 @@ svg .white { fill: #ffffff; font-weight: 600; }
       r[1].forEach(function (s) {
         var x0 = x(acc), x1 = x(acc + s[1]) - 3;
         svg.append('rect').attr('x', x0).attr('width', x1 - x0).attr('y', y).attr('height', 64).style('fill', col[s[0]]);
-        var lab = t((x0 + x1) / 2, y + 40, s[0] + ' \u20b9' + d3.format(',')(s[1]), 'white', 'middle', fs);
+        var lab = t((x0 + x1) / 2, y + 40, s[0] + ' \u20b9' + d3.format(',')(s[1]), s[0] === 'Delhi' ? 'strong' : 'white', 'middle', fs);
         if (lab.node().getComputedTextLength() > x1 - x0 - 16) { lab.text('\u20b9' + d3.format(',')(s[1])); }
         acc += s[1];
       });

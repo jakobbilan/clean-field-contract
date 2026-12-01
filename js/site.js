@@ -87,10 +87,10 @@
     { view: 'plain', sat: ['viirs'], layers: ['land', 'indiaFill', 'rivers', 'punjabFill', 'punjabLine'].concat(WIDE_LINES), labels: 'plain' },
     { view: 'punjab', sat: ['detail', 'modis'], dim: true, layers: PB_LAYERS, labels: 'punjab', fires: 'A', scrub: true, grat: 1 },
     { view: 'punjab', sat: ['detail', 'modis'], dim: true, layers: PB_LAYERS, labels: 'punjab', fires: 'B', scrub: true, grat: 1 },
-    { view: 'punjab', sat: [], layers: PB_LAYERS, labels: 'punjab', fires: 'B', scars: true, grat: 1 },
     { view: 'six', sat: ['detail', 'modis'], dim: true, layers: ['land', 'indiaFill', 'pbBase', 'six', 'states', 'districts', 'sixLine', 'punjabLine', 'indiaLine'], labels: 'six', fires: 'B', grat: 0.5, inset: true },
     { view: 'field', sat: ['hls'], layers: ['land', 'pbBase', 'districts'], labels: 'none', fires: 'B', grat: 0.1, focus: true, inset: true },
-    { view: 'field', sat: ['hls'], layers: ['land', 'pbBase', 'districts'], labels: 'none', fires: 'B', grat: 0.1, focus: true, inset: true, photo: true }
+    { view: 'field', sat: ['hls'], layers: ['land', 'pbBase', 'districts'], labels: 'none', fires: 'B', grat: 0.1, focus: true, inset: true, photo: true },
+    { view: 'punjab', sat: ['detail', 'modis'], dim: true, layers: PB_LAYERS, labels: 'punjab', fires: 'B', scars: true, grat: 1 }
   ];
   var LAYER_DEFS = [
     ['land', F.land, 'base', 'm-land'],
@@ -538,7 +538,7 @@
     var dense = pts.length > 30000 ? 0.62 : pts.length > 8000 ? 0.8 : 1, r = clamp(k / 300, 1.2, 4.5) * dense, i, p, x, y;
     if (onScars) {                             // small dots with a thin halo, so the scars stay the main picture
       r = clamp(k / 420, 0.9, 1.6);
-      ctx.fillStyle = tok('--clear'); ctx.beginPath();
+      ctx.fillStyle = onSat ? 'rgba(10, 13, 15, 0.75)' : tok('--clear'); ctx.beginPath();
       for (i = i0; i < i1; i++) {
         p = pts[i]; x = tx + k * p.wx; y = ty + k * p.wy;
         if (x < -5 || y < -5 || x > W + 5 || y > H + 5) continue;
@@ -546,7 +546,7 @@
       }
       ctx.fill();
     }
-    ctx.fillStyle = onSat ? '#ffb23e' : tok('--accent');
+    ctx.fillStyle = tok(onSat ? '--fire-map' : '--accent');
     ctx.beginPath();
     for (i = i0; i < i1; i++) {
       p = pts[i]; x = tx + k * p.wx; y = ty + k * p.wy;
@@ -564,7 +564,7 @@
     return [n >> 16 & 255, n >> 8 & 255, n & 255];
   }
   function scarBitmap() {
-    var colour = tok('--scar');
+    var colour = tok(stageEl.classList.contains('on-sat') ? '--ash' : '--scar');
     if (scars.bitmap && scars.colour === colour) return scars.bitmap;
     var img = scars.img, c = document.createElement('canvas');
     c.width = img.naturalWidth; c.height = img.naturalHeight;
@@ -585,13 +585,14 @@
     sctx.clearRect(0, 0, W, H);
     if (!scars.on || !scars.img || !burntData) return;
     var b = burntData.bounds, p0 = P(b[0], b[3]), p1 = P(b[2], b[1]);
-    sctx.globalAlpha = 0.86;
+    sctx.globalAlpha = 0.82;
     sctx.imageSmoothingEnabled = true;
     sctx.drawImage(scarBitmap(), p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]);
     sctx.globalAlpha = 1;
     cpath = cpath || d3.geoPath(screenT, sctx);
-    sctx.beginPath(); cpath(districtMesh); sctx.lineWidth = 0.6; sctx.strokeStyle = tok('--scar-line'); sctx.stroke();
-    sctx.beginPath(); cpath(punjab); sctx.lineWidth = 1.2; sctx.strokeStyle = tok('--ink'); sctx.stroke();
+    var onSat = stageEl.classList.contains('on-sat');
+    sctx.beginPath(); cpath(districtMesh); sctx.lineWidth = 0.6; sctx.strokeStyle = onSat ? 'rgba(243, 246, 245, 0.5)' : tok('--scar-line'); sctx.stroke();
+    sctx.beginPath(); cpath(punjab); sctx.lineWidth = 1.3; sctx.strokeStyle = onSat ? '#f3f6f5' : tok('--ink'); sctx.stroke();
   }
 
   function updateHud() {
@@ -955,7 +956,7 @@
       var bRow = function (i) { return bTitle + 24 + i * rowGap + (narrow ? 16 : 0); };
       var h = bRow(K.shares.length - 1) + 26, g = frame(el, h).svg;
       txt(g, 0, 14, 'When large fires burn', 't-title');
-      g.append('rect').attr('x', x(15)).attr('width', x(21) - x(15)).attr('y', shadeTop).attr('height', axisY - shadeTop).attr('class', 'shade');
+      g.append('rect').attr('x', x(15)).attr('width', x(21) - x(15)).attr('y', shadeTop).attr('height', axisY - shadeTop).attr('class', 'shade-fire');
       txt(g, x(21) - 6, shadeTop + 16, narrow ? 'after 15:00' : 'after 15:00: no counting satellite overhead', null, 'end');
       K.passes.forEach(function (p) {
         vline(g, x(p.t), shadeTop - 6, axisY, 'pass');
@@ -992,7 +993,7 @@
       var x = d3.scaleLinear().domain([0, 3000]).range([m.l, w - m.r]);
       [0, 1000, 2000, 3000].forEach(function (t) { vline(g, x(t), top - 6, h - 24, t ? 'grid' : 'base'); txt(g, x(t), h - 8, inr(t), null, 'middle'); });
       vline(g, x(2500), top - 12, h - 24, 'ref');
-      txt(g, x(2500), top - 18, 'Contract: \u20b92,500 an acre', 't-strong', 'middle');
+      txt(g, x(2500), top - 18, 'Contract: \u20b92,500 an acre', 't-blue', 'middle');
       D.costs.forEach(function (c, i) {
         var y = top + i * rowH + rowH / 2 + (narrow ? 8 : 0), lx = x(Math.max(c.p75, 2500)) + 8;
         if (narrow) txt(g, m.l, y - 15, c.route + ', ' + c.detail, 't-strong');
@@ -1019,7 +1020,7 @@
       });
       titles.forEach(function (p) { txt(g, narrow ? m.l : 0, p.y + 12, p.title, 't-title'); });
       rows.forEach(function (r) {
-        var lo = r.est - 1.96 * r.se, hi = r.est + 1.96 * r.se, adv = r.arm.indexOf('up front') >= 0, k = adv ? 'ink' : 'mute';
+        var lo = r.est - 1.96 * r.se, hi = r.est + 1.96 * r.se, adv = r.arm.indexOf('up front') >= 0, k = adv ? 'blue' : 'mute';
         if (!narrow) txt(g, 0, r._y + 4, r.arm, adv ? 't-ink' : null);
         hline(g, x(lo), x(hi), r._y, 'ci-' + k);
         g.append('circle').attr('cx', x(r.est)).attr('cy', r._y).attr('r', 5).attr('class', 'dot-' + k);
@@ -1027,7 +1028,7 @@
         var tx = x(hi) + 8, anchor = 'start';
         if (tx > w - 150) { tx = x(lo) - 8; anchor = 'end'; }
         if (narrow) { tx = m.l; anchor = 'start'; }
-        txt(g, tx, narrow ? r._y - 9 : r._y + 4, lab, adv ? 't-strong' : null, anchor);
+        txt(g, tx, narrow ? r._y - 9 : r._y + 4, lab, adv ? 't-blue' : null, anchor);
       });
     },
 
@@ -1044,8 +1045,8 @@
           '<div><div class="k">In total</div><div class="v">' + inr(adv + fin) + '</div></div>';
         var f = frame(el, 44), g = f.svg, x = d3.scaleLinear().domain([0, 43750]).range([0, f.w]);
         g.append('rect').attr('x', 0).attr('width', f.w).attr('y', 8).attr('height', 14).attr('class', 'shade');
-        g.append('rect').attr('x', 0).attr('width', x(adv)).attr('y', 8).attr('height', 14).attr('class', 'fill-mute');
-        g.append('rect').attr('x', x(adv)).attr('width', x(adv + fin) - x(adv)).attr('y', 8).attr('height', 14).attr('class', 'fill-ink');
+        g.append('rect').attr('x', 0).attr('width', x(adv)).attr('y', 8).attr('height', 14).attr('class', 'fill-blue-2');
+        g.append('rect').attr('x', x(adv)).attr('width', x(adv + fin) - x(adv)).attr('y', 8).attr('height', 14).attr('class', 'fill-blue');
         txt(g, f.w, 40, 'most a farmer can receive: \u20b943,750', null, 'end');
       };
       if (!input._wired) { input.addEventListener('input', draw); input._wired = true; }
@@ -1118,7 +1119,7 @@
           var x = d3.scaleLinear().domain([0, 20]).range([m.l, pw - m.r]);
           var y = d3.scaleLinear().domain(dom).nice(4).range([ph - m.b, m.t]);
           txt(p, 0, 14, title, 't-title');
-          p.append('rect').attr('x', x(M.trialLow)).attr('width', x(M.trialHigh) - x(M.trialLow)).attr('y', m.t).attr('height', ph - m.b - m.t).attr('class', 'shade');
+          p.append('rect').attr('x', x(M.trialLow)).attr('width', x(M.trialHigh) - x(M.trialLow)).attr('y', m.t).attr('height', ph - m.b - m.t).attr('class', 'shade-blue');
           y.ticks(4).forEach(function (t) { hline(p, m.l, pw - m.r, y(t), t ? 'grid' : 'base'); txt(p, m.l - 8, y(t) + 4, fmtY(t), null, 'end'); });
           [0, 5, 10, 15, 20].forEach(function (t) { txt(p, x(t), ph - 9, t, null, 'middle'); });
           vline(p, x(M.passMark), m.t, ph - m.b, 'pass');
@@ -1127,7 +1128,7 @@
             txt(p, pw - m.r, y(ref) - 7, 'value of a statistical life, Indian case', 't-strong halo', 'end');
           }
           var pts = d3.range(0.5, 20.0001, 0.25).map(function (v) { return [x(v), y(Math.min(fn(v), y.domain()[1]))]; });
-          p.append('path').attr('d', d3.line()(pts)).attr('class', 'line-ink');
+          p.append('path').attr('d', d3.line()(pts)).attr('class', 'line-blue');
           var cx = x(e), cy = y(Math.min(fn(e), y.domain()[1]));
           vline(p, cx, m.t, ph - m.b, 'cur');
           p.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 5.5).attr('class', 'dot-cur');
