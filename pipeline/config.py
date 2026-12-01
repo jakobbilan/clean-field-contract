@@ -61,13 +61,22 @@ WIND_START = (10, 15)
 WIND_END = (11, 30)
 WIND_MIN_VALID = 0.6                   # share of grid cells that must have data
 
-# Copernicus Data Space Ecosystem (CDSE): Sentinel-2 burnt land by district, an experimental weekly estimate.
+# Copernicus Data Space Ecosystem (CDSE): Sentinel-2 burn scars, an experimental estimate made the same way every season.
 # Method after Naeher and Ziulu (2025): weekly median composites; burnt where BAIS2 > 0.90 and NBR < 0.20.
+# Each season becomes one image of Punjab in which every pixel records the first week with a burn scar.
 CDSE_TOKEN = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
-CDSE_STATS = "https://sh.dataspace.copernicus.eu/api/v1/statistics"
-S2_RES_DEG = 0.0009                    # about 90 m: one sample every 90 m keeps the share unbiased and the cost low
+CDSE_PROCESS = "https://sh.dataspace.copernicus.eu/api/v1/process"
+S2_RES_DEG = 0.0025                    # one sample every 0.0025 degrees (about 250 m): the share stays unbiased, the cost low
+S2_TILES = (4, 4)                      # columns, rows: 16 small requests, each far below the free tier's per-minute limit
 S2_BAIS2_MIN = 0.90
 S2_NBR_MAX = 0.20
 S2_MAX_CLOUD = 80                      # per-scene cloud filter; clouds are also masked pixel by pixel (SCL)
 S2_EVERY_DAYS = 7                      # recompute the running season once a week
 S2_SEASON = ((9, 15), (11, 30))
+S2_FIRST_SEASON = 2020                 # the series starts with the highest official count on record (83,002)
+S2_REFERENCE_SEASON = 2021             # the page compares each season with 2021
+S2_SEASONS_PER_RUN = 2                 # the running season comes first; earlier seasons fill in two per run
+S2_PU_PER_MINUTE = 240                 # the free tier allows 300 processing units a minute
+S2_MAX_MINUTES = 25                    # no new season is started after this many minutes in one run
+S2_MIN_OBSERVED = 0.6                  # at least this share of Punjab must have had a clear view
+S2_SHARE_RANGE = (0.01, 0.9)           # a finished season outside this range is rejected as implausible

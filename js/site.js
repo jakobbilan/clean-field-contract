@@ -7,16 +7,20 @@
   var root = document.documentElement;
   root.classList.add('js');
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var narrowMQ = window.matchMedia('(max-width: 899px)');
+  var splitMQ = window.matchMedia('(max-width: 899px) and (orientation: portrait)');   // upright phones and tablets: map above, text below
+  var smallMQ = window.matchMedia('(max-width: 899px)');                                // small screens: lighter images, shorter flights
   var C = Math.cos(30 * Math.PI / 180);           // projection: x = lon * cos(30 deg), y = -lat
   var KM_PER_DEG = 111.2;
   var SEASON_DAYS = 77;                            // 15 September to 30 November
+  var REF_SEASON = 2021;                           // the season the text compares with
   var fmt = d3.format(',');
   var inr = function (v) { return '\u20b9' + Math.round(v).toLocaleString('en-IN'); };
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   var tok = function (n) { return getComputedStyle(root).getPropertyValue(n).trim(); };
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
   function seasonDate(season, day) { return new Date(Date.UTC(season, 8, 15 + day)); }
+  function isoDate(s) { return new Date(s + 'T00:00:00Z'); }
   function longDate(dt) { return dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear(); }
   function shortDate(dt) { return dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()].slice(0, 3); }
   function roundAbout(v) { return v >= 1000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10; }
@@ -45,17 +49,22 @@
   var FIELD = (D.field && D.field.bounds) || [75.35, 29.95, 76.35, 30.55];
   var put = function (k, v) { document.querySelectorAll('[data-live="' + k + '"]').forEach(function (el) { el.textContent = v; }); };
 
-  /* ------------------------------------------------------------ stage: everything is drawn in screen pixels, every frame */
+  /* ------------------------------------------------------------ stage: drawn in screen pixels; during a flight one picture moves, then all is redrawn */
   var stageEl = document.getElementById('stage');
   var mapOK = !!stageEl;
-  var W = 0, H = 0, dpr = 1, cam = null, flight = null, active = -1, focus = null;
-  var svgBase, gBase, gSatImgs, dimRect, gOver, gLines, gWind, canvas, ctx, svgTop, gGrat, gLabels, gFocus, gScale, gInset, hud, credit, photo;
+  var W = 0, H = 0, dpr = 1, cam = null, base = null, flight = null, flying = false, active = -1, focus = null;
+  var svgBase, gSatImgs, dimRect, canvas, ctx, scarCanvas, sctx, windCanvas, wctx, svgTop, gGrat, gLabels, gFocus, gScale, gInset, hud, credit, photo;
   var layers = {};
   var assets = { sat: [], photo: null, field: null };
   var fires = { A: null, B: null, meta: null };
-  var wind = { lines: [], measured: false, paths: null, heads: null };
+  var wind = { lines: [], widths: [], measured: false, on: false, raf: 0, dash: 0, t: 0 };
+  var scars = { img: null, rec: null, bitmap: null, colour: '', on: false };
+  var burntData = null;
   var fireState = { key: null, dayMax: SEASON_DAYS - 1 };
+  var fireDrawn = { key: '', day: -1 };
+  var hudHTML = '';
   var stepEls = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var cssFly = smallMQ.matches || window.matchMedia('(pointer: coarse)').matches;   // phones move one picture during a flight
 
   var screenT = d3.geoTransform({ point: function (lon, lat) { this.stream.point(cam.tx + cam.k * lon * C, cam.ty - cam.k * lat); } });
   var spath = d3.geoPath(screenT);
@@ -70,13 +79,15 @@
     six: [[74.75, 29.8], [76.85, 31.2]]
   };
   var WIDE_LINES = ['indiaStates', 'indiaLine'];
+  var PB_LAYERS = ['land', 'indiaFill', 'pbBase', 'rivers', 'states', 'districts', 'punjabLine', 'indiaLine'];
   var STEPS = [
     { view: 'wide', sat: ['bm', 'viirs'], layers: ['land', 'indiaFill', 'punjabFill'].concat(WIDE_LINES), labels: 'wide' },
     { view: 'north', sat: ['bm', 'viirs'], layers: ['land', 'indiaFill', 'punjabFill', 'rivers'].concat(WIDE_LINES), labels: 'north' },
     { view: 'plain', sat: ['viirs'], layers: ['land', 'indiaFill', 'rivers', 'punjabLine'].concat(WIDE_LINES), labels: 'plain', wind: true },
     { view: 'plain', sat: ['viirs'], layers: ['land', 'indiaFill', 'rivers', 'punjabFill', 'punjabLine'].concat(WIDE_LINES), labels: 'plain' },
-    { view: 'punjab', sat: ['detail', 'modis'], dim: true, layers: ['land', 'indiaFill', 'pbBase', 'rivers', 'states', 'districts', 'punjabLine', 'indiaLine'], labels: 'punjab', fires: 'A', scrub: true, grat: 1 },
-    { view: 'punjab', sat: ['detail', 'modis'], dim: true, layers: ['land', 'indiaFill', 'pbBase', 'rivers', 'states', 'districts', 'punjabLine', 'indiaLine'], labels: 'punjab', fires: 'B', scrub: true, grat: 1 },
+    { view: 'punjab', sat: ['detail', 'modis'], dim: true, layers: PB_LAYERS, labels: 'punjab', fires: 'A', scrub: true, grat: 1 },
+    { view: 'punjab', sat: ['detail', 'modis'], dim: true, layers: PB_LAYERS, labels: 'punjab', fires: 'B', scrub: true, grat: 1 },
+    { view: 'punjab', sat: [], layers: PB_LAYERS, labels: 'punjab', fires: 'B', scars: true, grat: 1 },
     { view: 'six', sat: ['detail', 'modis'], dim: true, layers: ['land', 'indiaFill', 'pbBase', 'six', 'states', 'districts', 'sixLine', 'punjabLine', 'indiaLine'], labels: 'six', fires: 'B', grat: 0.5, inset: true },
     { view: 'field', sat: ['hls'], layers: ['land', 'pbBase', 'districts'], labels: 'none', fires: 'B', grat: 0.1, focus: true, inset: true },
     { view: 'field', sat: ['hls'], layers: ['land', 'pbBase', 'districts'], labels: 'none', fires: 'B', grat: 0.1, focus: true, inset: true, photo: true }
@@ -98,47 +109,46 @@
   var COVERED_BY_SAT = { land: 1, indiaFill: 1, pbBase: 1 };
   var UNDER = { hls: ['bm', 'detail', 'modis'], detail: ['bm'], modis: ['bm'], viirs: ['bm'], bm: [] };
 
+  function addCanvas(cls) { var c = document.createElement('canvas'); c.className = cls; stageEl.appendChild(c); return c; }
   function buildStage() {
     svgBase = d3.select(stageEl).append('svg').attr('class', 'map');
-    gBase = svgBase.append('g');
-    var gSat = svgBase.append('g');
+    var gBase = svgBase.append('g'), gSat = svgBase.append('g');
     gSatImgs = gSat.append('g');
     dimRect = gSat.append('rect').attr('class', 'm-dim').attr('x', 0).attr('y', 0).style('opacity', 0);
-    gOver = svgBase.append('g');
-    gLines = svgBase.append('g');
-    gWind = svgBase.append('g').attr('class', 'm-wind').style('opacity', 0);
-    var groups = { base: gBase, over: gOver, lines: gLines };
+    var groups = { base: gBase, over: svgBase.append('g'), lines: svgBase.append('g') };
     LAYER_DEFS.forEach(function (d) {
       if (!d[1]) return;
       layers[d[0]] = { el: groups[d[2]].append('path').attr('class', d[3]).style('opacity', 0), datum: d[1], target: 0, vis: false };
     });
-
-    canvas = document.createElement('canvas');
-    canvas.className = 'fires';
-    stageEl.appendChild(canvas);
-    ctx = canvas.getContext('2d');
-
+    scarCanvas = addCanvas('scars'); sctx = scarCanvas.getContext('2d');
+    windCanvas = addCanvas('wind'); wctx = windCanvas.getContext('2d');
+    canvas = addCanvas('fires'); ctx = canvas.getContext('2d');
     svgTop = d3.select(stageEl).append('svg').attr('class', 'top');
     gGrat = svgTop.append('g');
     gLabels = svgTop.append('g');
     gFocus = svgTop.append('g');
     gScale = svgTop.append('g');
     gInset = svgTop.append('g').attr('class', 'inset');
-
     photo = document.createElement('img');
     photo.className = 'photo';
-    photo.alt = 'Rice straw burning in a harvested paddy field near Sangrur, Punjab, November 2011.';
+    photo.alt = 'Rice residue burning in a harvested paddy field in south-east Punjab, 2011.';
     stageEl.appendChild(photo);
     hud = document.createElement('div'); hud.className = 'hud'; stageEl.appendChild(hud);
     credit = document.createElement('p'); credit.className = 'credit'; stageEl.appendChild(credit);
     resizeStage(true);
   }
 
+  function atBase(fn) {                    // draw at the camera of the picture that is moving during a phone flight
+    if (!(flying && cssFly && base)) { fn(); return; }
+    var c = cam;
+    cam = { k: base.k, tx: base.tx, ty: base.ty, v: c.v };
+    try { fn(); } finally { cam = c; }
+  }
   function setLayer(name, on) {
     var L = layers[name];
     if (!L || L.target === (on ? 1 : 0)) return;
     L.target = on ? 1 : 0;
-    if (on) { L.vis = true; if (cam) L.el.attr('d', spath(L.datum)); }
+    if (on) { L.vis = true; if (cam) atBase(function () { L.el.attr('d', spath(L.datum)); }); }
     L.el.interrupt().transition().duration(reduceMotion ? 0 : 420).style('opacity', on ? 1 : 0)
       .on('end', function () { if (!L.target) L.vis = false; });
   }
@@ -148,15 +158,16 @@
     var w = stageEl.clientWidth, h = stageEl.clientHeight;
     if (!force && w === W && h === H) return;          // phones fire resize when the address bar moves
     W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    [canvas, scarCanvas, windCanvas].forEach(function (c) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); });
     [svgBase, svgTop].forEach(function (s) { s.attr('width', W).attr('height', H).attr('viewBox', '0 0 ' + W + ' ' + H); });
     dimRect.attr('width', W).attr('height', H);
+    fireDrawn.key = '';
+    if (flight) { flight.stop(); flight = null; flying = false; }
     applyView(active >= 0 ? viewFor(active) : viewForBounds(BOUNDS.wide));
   }
-  function panelSpace() { return narrowMQ.matches ? H * 0.4 : 0; }
-  function viewForBounds(b, i) {
-    var mob = narrowMQ.matches;
-    var pl = W * 0.06, pr = W * 0.06, pt = H * (mob ? 0.1 : 0.08), pb = mob ? panelSpace(i === undefined ? active : i) : H * 0.08;
+  function viewForBounds(b) {
+    var split = splitMQ.matches;
+    var pl = W * 0.06, pr = W * 0.06, pt = H * (split ? 0.11 : 0.08), pb = H * (split ? 0.07 : 0.08);
     var x0 = b[0][0] * C, x1 = b[1][0] * C, y0 = -b[1][1], y1 = -b[0][1];
     var k = Math.min((W - pl - pr) / (x1 - x0), (H - pt - pb) / (y1 - y0));
     var sx = pl + (W - pl - pr) / 2, sy = pt + (H - pt - pb) / 2;
@@ -167,79 +178,81 @@
     var s = STEPS[i];
     if (s.view === 'field' && s.photo && assets.photo) {
       var fz = focusPoint();
-      return viewForBounds([[fz.lon - 0.035, fz.lat - 0.022], [fz.lon + 0.035, fz.lat + 0.022]], i);
+      return viewForBounds([[fz.lon - 0.035, fz.lat - 0.022], [fz.lon + 0.035, fz.lat + 0.022]]);
     }
     if (s.view === 'field') {
-      var mobF = narrowMQ.matches, hwF = mobF ? 0.12 : 0.17, hhF = mobF ? 0.075 : 0.105;
-      var f = focusPoint(), v = viewForBounds([[f.lon - hwF, f.lat - hhF], [f.lon + hwF, f.lat + hhF]], i);
-      if (assets.field) {                       // keep the map inside the 30 m image: the whole screen on phones, where cards scroll past
-        var b = assets.field.bounds, k = W / v[2], Hv = mobF ? H : H - panelSpace(i), shift = (H - Hv) / 2 / k;
-        var hw = v[2] / 2, hh = Hv / k / 2, cyv = v[1] - shift;
+      var split = splitMQ.matches, hwF = split ? 0.12 : 0.17, hhF = split ? 0.09 : 0.105;
+      var f = focusPoint(), v = viewForBounds([[f.lon - hwF, f.lat - hhF], [f.lon + hwF, f.lat + hhF]]);
+      if (assets.field) {                       // keep the whole view inside the 30 m image
+        var b = assets.field.bounds, k = W / v[2], hw = v[2] / 2, hh = H / k / 2;
         var xs = [b[0] * C + hw, b[2] * C - hw], ys = [-b[3] + hh, -b[1] - hh];
         v[0] = xs[0] <= xs[1] ? clamp(v[0], xs[0], xs[1]) : (b[0] + b[2]) / 2 * C;
-        cyv = ys[0] <= ys[1] ? clamp(cyv, ys[0], ys[1]) : -(b[1] + b[3]) / 2;
-        v[1] = cyv + shift;
+        v[1] = ys[0] <= ys[1] ? clamp(v[1], ys[0], ys[1]) : -(b[1] + b[3]) / 2;
       }
       return v;
     }
-    return viewForBounds(BOUNDS[s.view], i);
+    return viewForBounds(BOUNDS[s.view]);
   }
+
   function applyView(v) {
     var k = W / v[2];
     cam = { k: k, tx: W / 2 - k * v[0], ty: H / 2 - k * v[1], v: v };
     renderMap();
   }
-  var cssFly = window.matchMedia('(max-width: 899px), (pointer: coarse)').matches, cssFlying = false;
-  function endCssFly() {
-    if (!cssFlying) return;
-    cssFlying = false;
-    svgBase.style('transform', null);
-    canvas.style.transform = '';
+  function matrixFrom(b) {
+    var sc = cam.k / b.k;
+    return 'matrix(' + sc + ',0,0,' + sc + ',' + (cam.tx - sc * b.tx).toFixed(2) + ',' + (cam.ty - sc * b.ty).toFixed(2) + ')';
   }
-  function flyTo(v) {
-    if (flight) { flight.stop(); flight = null; if (cssFlying) { endCssFly(); renderMap(); } }
-    if (reduceMotion || !cam) { applyView(v); return; }
-    var i = d3.interpolateZoom(cam.v, v), ms = clamp(i.duration * 0.85, 700, 1900);
-    var base = cssFly ? { k: cam.k, tx: cam.tx, ty: cam.ty } : null;
-    flight = d3.timer(function (el) {
-      var t = Math.min(1, el / ms), vv = i(d3.easeCubicInOut(t));
-      if (base && t < 1) {
-        var k = W / vv[2], tx = W / 2 - k * vv[0], ty = H / 2 - k * vv[1], sc = k / base.k;
-        cam = { k: k, tx: tx, ty: ty, v: vv };
-        var m = 'matrix(' + sc + ',0,0,' + sc + ',' + (tx - sc * base.tx).toFixed(2) + ',' + (ty - sc * base.ty).toFixed(2) + ')';
-        cssFlying = true;
-        svgBase.style('transform', m);
-        canvas.style.transform = m;
-        drawOverlay(); drawInset();
-      } else {
-        endCssFly();
-        applyView(vv);
-      }
-      if (t >= 1) { flight.stop(); flight = null; }
-    });
+  function setPictureTransform(m, withMap) {
+    canvas.style.transform = m; scarCanvas.style.transform = m; windCanvas.style.transform = m;
+    svgBase.node().style.transform = withMap ? m : '';
   }
-  function renderMap() {
-    if (!cam) return;
+  function renderVector() {
     Object.keys(layers).forEach(function (n) { var L = layers[n]; if (L.vis) L.el.attr('d', spath(L.datum)); });
-    renderSat(); renderWind(); drawOverlay(); drawFires(); drawInset();
+    renderSat();
+  }
+  function renderMap() {                     // everything, at the current camera
+    if (!cam) return;
+    base = { k: cam.k, tx: cam.tx, ty: cam.ty };
+    setPictureTransform('', false);
+    stageEl.classList.remove('flying');
+    renderVector(); drawOverlay(); drawInset(); drawScars(); drawWind(); drawFires();
+  }
+  function flightFrame() {                    // phones move one picture; larger screens redraw lines and labels, and move the rest
+    var m = matrixFrom(base);
+    if (cssFly) { setPictureTransform(m, true); stageEl.classList.add('flying'); }
+    else { setPictureTransform(m, false); renderVector(); drawOverlay(); drawInset(); }
+  }
+  function sameView(a, b) { return Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9 && Math.abs(a[2] - b[2]) < 1e-9; }
+  function flyTo(v) {
+    if (flight) { flight.stop(); flight = null; }      // a new target continues from where the last flight is, without a redraw
+    if (reduceMotion || !cam || (!flying && sameView(cam.v, v))) { flying = false; applyView(v); return; }
+    var i = d3.interpolateZoom(cam.v, v), small = smallMQ.matches;
+    var ms = clamp(i.duration * (small ? 0.7 : 0.85), small ? 550 : 700, small ? 1200 : 1900);
+    flying = true;
+    flight = d3.timer(function (el) {
+      var t = Math.min(1, el / ms), vv = i(d3.easeCubicInOut(t)), k = W / vv[2];
+      cam = { k: k, tx: W / 2 - k * vv[0], ty: H / 2 - k * vv[1], v: vv };
+      if (t < 1) { flightFrame(); return; }
+      flight.stop(); flight = null; flying = false;
+      renderMap();
+    });
   }
 
   /* ------------------------------------------------------------ satellite images (NASA GIBS), placed in screen pixels */
   function addSatImage(meta) {
     meta.group = meta.group || 'viirs';
-    var el = gSatImgs.append('image').attr('href', narrowMQ.matches && meta.file_m ? meta.file_m : meta.file).attr('preserveAspectRatio', 'none').style('opacity', 0);
+    var el = gSatImgs.append('image').attr('href', smallMQ.matches && meta.file_m ? meta.file_m : meta.file).attr('preserveAspectRatio', 'none').style('opacity', 0);
     assets.sat.push({ meta: meta, el: el, on: false });
     if (meta.group === 'hls') assets.field = meta;
   }
   function satAvailable(group) { return assets.sat.some(function (s) { return s.meta.group === group; }); }
   function pickSat(prefs) { return (prefs || []).filter(satAvailable)[0] || null; }
-  function renderSat() {
-    assets.sat.forEach(function (s) {
-      if (!s.on && +s.el.style('opacity') === 0) return;
-      var b = s.meta.bounds, p0 = P(b[0], b[3]), p1 = P(b[2], b[1]);
-      s.el.attr('x', p0[0]).attr('y', p0[1]).attr('width', Math.max(0, p1[0] - p0[0])).attr('height', Math.max(0, p1[1] - p0[1]));
-    });
+  function placeSat(s) {
+    var b = s.meta.bounds, p0 = P(b[0], b[3]), p1 = P(b[2], b[1]);
+    s.el.attr('x', p0[0]).attr('y', p0[1]).attr('width', Math.max(0, p1[0] - p0[0])).attr('height', Math.max(0, p1[1] - p0[1]));
   }
+  function renderSat() { assets.sat.forEach(function (s) { if (s.on || +s.el.style('opacity') > 0) placeSat(s); }); }
 
   /* ------------------------------------------------------------ wind: evenly spaced streamlines of the mean flow */
   function gridField(w) {
@@ -317,30 +330,54 @@
   }
   function setWind(field, measured) {
     wind.lines = computeStreamlines(field);
+    wind.widths = wind.lines.map(function (l) { return measured ? 0.9 + 0.35 * clamp(d3.mean(l, function (p) { return p[2]; }), 0, 4) : 1.2; });
     wind.measured = measured;
     root.classList.toggle('wind-ready', measured);
-    gWind.selectAll('*').remove();
-    wind.under = gWind.selectAll('path.flow-bg').data(wind.lines).enter().append('path').attr('class', 'flow-bg');
-    wind.paths = gWind.selectAll('path.flow').data(wind.lines).enter().append('path').attr('class', 'flow')
-      .style('stroke-width', function (l) { return measured ? (0.9 + 0.35 * clamp(d3.mean(l, function (p) { return p[2]; }), 0, 4)).toFixed(2) + 'px' : null; });
-    wind.heads = gWind.selectAll('path.head').data(wind.lines).enter().append('path').attr('class', 'head');
-    renderWind();
+    atBase(drawWind);
   }
-  function renderWind() {
-    if (!wind.paths || !cam || +gWind.style('opacity') === 0 && !(active >= 0 && STEPS[active].wind)) return;
-    var line = function (l) {
-      var s = '';
-      for (var i = 0; i < l.length; i += 2) { var p = P(l[i][0], l[i][1]); s += (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); }
-      return s;
-    };
-    wind.under.attr('d', line);
-    wind.paths.attr('d', line);
-    wind.heads.attr('d', function (l) {
+  function drawWind() {                      // on its own canvas, so the moving dashes never repaint the map underneath
+    if (!wctx || !cam) return;
+    wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    wctx.clearRect(0, 0, W, H);
+    if (!wind.on || !wind.lines.length) return;
+    var onSat = stageEl.classList.contains('on-sat'), lines = wind.lines;
+    var path = function (l) { for (var i = 0; i < l.length; i += 2) { var p = P(l[i][0], l[i][1]); if (i) wctx.lineTo(p[0], p[1]); else wctx.moveTo(p[0], p[1]); } };
+    wctx.lineCap = 'round'; wctx.lineJoin = 'round';
+    wctx.setLineDash([]);
+    wctx.globalAlpha = 0.6; wctx.lineWidth = 3.6; wctx.strokeStyle = onSat ? 'rgba(6, 10, 12, 0.5)' : tok('--halo');
+    wctx.beginPath(); lines.forEach(path); wctx.stroke();
+    wctx.globalAlpha = 0.85; wctx.strokeStyle = onSat ? '#eaf4f9' : tok('--wind');
+    if (!reduceMotion) { wctx.setLineDash([7, 11]); wctx.lineDashOffset = -wind.dash; }
+    lines.forEach(function (l, j) { wctx.lineWidth = wind.widths[j]; wctx.beginPath(); path(l); wctx.stroke(); });
+    wctx.setLineDash([]); wctx.globalAlpha = 0.9; wctx.lineWidth = 1.3;
+    wctx.beginPath();
+    lines.forEach(function (l) {
       var a = P(l[l.length - 3][0], l[l.length - 3][1]), b = P(l[l.length - 1][0], l[l.length - 1][1]);
       var ang = Math.atan2(b[1] - a[1], b[0] - a[0]), r = 6;
-      var p1 = [b[0] - r * Math.cos(ang - 0.45), b[1] - r * Math.sin(ang - 0.45)], p2 = [b[0] - r * Math.cos(ang + 0.45), b[1] - r * Math.sin(ang + 0.45)];
-      return 'M' + p1[0].toFixed(1) + ',' + p1[1].toFixed(1) + 'L' + b[0].toFixed(1) + ',' + b[1].toFixed(1) + 'L' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
+      wctx.moveTo(b[0] - r * Math.cos(ang - 0.45), b[1] - r * Math.sin(ang - 0.45));
+      wctx.lineTo(b[0], b[1]);
+      wctx.lineTo(b[0] - r * Math.cos(ang + 0.45), b[1] - r * Math.sin(ang + 0.45));
     });
+    wctx.stroke();
+    wctx.globalAlpha = 1;
+  }
+  function windTick(ts) {
+    wind.raf = 0;
+    if (!wind.on || reduceMotion) return;
+    if (!flying && ts - wind.t >= (smallMQ.matches ? 33 : 16)) { wind.t = ts; wind.dash = (ts / 1500 * 18) % 18; drawWind(); }
+    wind.raf = window.requestAnimationFrame(windTick);
+  }
+  function setWindOn(on) {
+    if (wind.on === on) return;
+    wind.on = on;
+    windCanvas.style.opacity = on ? 1 : 0;
+    if (on) {
+      atBase(drawWind);
+      if (!wind.raf && !reduceMotion) wind.raf = window.requestAnimationFrame(windTick);
+    } else {
+      if (wind.raf) window.cancelAnimationFrame(wind.raf);
+      wind.raf = 0;
+    }
   }
 
   /* ------------------------------------------------------------ labels, graticule, focus, scale, locator */
@@ -385,7 +422,7 @@
 
   function drawOverlay() {
     if (!cam || active < 0) return;
-    var s = STEPS[active], items = labelsFor(s.labels).filter(function (d) {
+    var s = STEPS[active], split = splitMQ.matches, items = labelsFor(s.labels).filter(function (d) {
       var p = P(d.lon, d.lat); return p[0] > -40 && p[0] < W + 40 && p[1] > -20 && p[1] < H + 20;
     });
     var sel = gLabels.selectAll('g.lab').data(items, function (d) { return d.id; });
@@ -401,21 +438,23 @@
         g.select('text').attr('class', d.cls).attr('x', d.dx).attr('y', d.dy).attr('dy', '0.32em').attr('text-anchor', d.anchor).text(d.text);
       });
 
-    gGrat.selectAll('*').remove();
+    var gl = [];                              // graticule: elements are kept between frames and moved
     if (s.grat) {
       var step = s.grat, lon0 = (-cam.tx / cam.k) / C, lon1 = ((W - cam.tx) / cam.k) / C, latTop = cam.ty / cam.k, latBot = (cam.ty - H) / cam.k;
-      var dec = step < 1 ? (step < 0.5 ? 1 : 1) : 0, topOff = narrowMQ.matches ? 26 : 0;
-      for (var lo = Math.ceil(lon0 / step) * step; lo <= lon1; lo += step) {
-        var x = P(lo, 0)[0];
-        gGrat.append('line').attr('class', 'grat').attr('x1', x).attr('x2', x).attr('y1', 0).attr('y2', H);
-        gGrat.append('text').attr('class', 'map-label small').attr('x', x + 4).attr('y', 16 + topOff).text(lo.toFixed(dec) + '\u00b0 E');
-      }
-      for (var la = Math.ceil(latBot / step) * step; la <= latTop; la += step) {
-        var y = P(0, la)[1];
-        gGrat.append('line').attr('class', 'grat').attr('x1', 0).attr('x2', W).attr('y1', y).attr('y2', y);
-        gGrat.append('text').attr('class', 'map-label small').attr('x', 6).attr('y', y - 5).text(la.toFixed(dec) + '\u00b0 N');
-      }
+      var dec = step < 1 ? 1 : 0;
+      for (var lo = Math.ceil(lon0 / step) * step; lo <= lon1; lo += step) gl.push({ id: 'x' + lo.toFixed(2), x: P(lo, 0)[0], text: lo.toFixed(dec) + '\u00b0 E' });
+      for (var la = Math.ceil(latBot / step) * step; la <= latTop; la += step) gl.push({ id: 'y' + la.toFixed(2), y: P(0, la)[1], text: la.toFixed(dec) + '\u00b0 N' });
     }
+    var gs = gGrat.selectAll('g.gr').data(gl, function (d) { return d.id; });
+    gs.exit().remove();
+    var ge = gs.enter().append('g').attr('class', 'gr');
+    ge.append('line').attr('class', 'grat');
+    ge.append('text').attr('class', 'map-label small');
+    gs.merge(ge).each(function (d) {
+      var g = d3.select(this), isX = d.x !== undefined;
+      g.select('line').attr('x1', isX ? d.x : 0).attr('x2', isX ? d.x : W).attr('y1', isX ? 0 : d.y).attr('y2', isX ? H : d.y);
+      g.select('text').style('display', split ? 'none' : null).attr('x', isX ? d.x + 4 : 6).attr('y', isX ? 16 : d.y - 5).text(d.text);
+    });
 
     gFocus.selectAll('*').remove();
     if (s.focus && !(s.photo && assets.photo)) {
@@ -424,15 +463,17 @@
         gFocus.append('line').attr('class', 'crosshair').attr('x1', l[0]).attr('y1', l[1]).attr('x2', l[2]).attr('y2', l[3]);
       });
       gFocus.append('circle').attr('class', 'target').attr('cx', fp[0]).attr('cy', fp[1]).attr('r', 9);
-      var left = fp[0] + 250 > W, tx = left ? fp[0] - 14 : fp[0] + 14;
-      var t = gFocus.append('text').attr('class', 'map-label readout').attr('text-anchor', left ? 'end' : 'start').attr('x', tx).attr('y', fp[1] - 12 - (f.lines.length - 1) * 16);
+      var below = W < 560, left = !below && fp[0] + 250 > W;          // small stages: the readout goes under the point
+      var tx = below ? clamp(fp[0], 124, W - 124) : left ? fp[0] - 14 : fp[0] + 14;
+      var t = gFocus.append('text').attr('class', 'map-label readout').attr('text-anchor', below ? 'middle' : left ? 'end' : 'start').attr('x', tx)
+        .attr('y', below ? fp[1] + 30 : fp[1] - 12 - (f.lines.length - 1) * 16);
       f.lines.forEach(function (l, i) { t.append('tspan').attr('x', tx).attr('dy', i ? 16 : 0).style('font-weight', i ? null : 600).text(l); });
     }
 
     gScale.selectAll('*').remove();
     var pxPerKm = cam.k / KM_PER_DEG, nice = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000], km = nice[0];
-    nice.forEach(function (n) { if (n * pxPerKm <= 110) km = n; });
-    var bw = km * pxPerKm, bx = W - bw - 20, by = H - (narrowMQ.matches ? H * 0.46 : 26);
+    nice.forEach(function (n) { if (n * pxPerKm <= (split ? 80 : 110)) km = n; });
+    var bw = km * pxPerKm, bx = W - bw - (split ? 12 : 20), by = H - (split ? 18 : 26);
     gScale.append('rect').attr('class', 'scalebar').attr('x', bx).attr('y', by).attr('width', bw).attr('height', 3);
     gScale.append('text').attr('class', 'map-label small').attr('x', bx + bw).attr('y', by - 7).attr('text-anchor', 'end').text(km + ' km');
   }
@@ -441,22 +482,22 @@
   function drawInset() {
     gInset.selectAll('*').remove();
     if (!cam || active < 0 || !STEPS[active].inset) return;
-    var mob = narrowMQ.matches, size = mob ? 84 : 116, pad = 8;
+    var split = splitMQ.matches, size = split ? 70 : 116, pad = 7;
     var b = BOUNDS.punjab, bx0 = b[0][0] * C, bx1 = b[1][0] * C, by0 = -b[1][1], by1 = -b[0][1];
     var k = Math.min((size - 2 * pad) / (bx1 - bx0), (size - 2 * pad) / (by1 - by0));
     var ox = (size - k * (bx1 - bx0)) / 2, oy = (size - k * (by1 - by0)) / 2;
     var proj = function (lon, lat) { return [ox + k * (lon * C - bx0), oy + k * (-lat - by0)]; };
-    var insetPunjabPath = insetCache[size] || (insetCache[size] = d3.geoPath(d3.geoTransform({ point: function (lon, lat) { var p = proj(lon, lat); this.stream.point(p[0], p[1]); } })));
-    var x = mob ? W - size - 12 : 20, y = mob ? 12 : H - size - 44;
+    var insetPath = insetCache[size] || (insetCache[size] = d3.geoPath(d3.geoTransform({ point: function (lon, lat) { var p = proj(lon, lat); this.stream.point(p[0], p[1]); } })));
+    var x = split ? W - size - 10 : 20, y = split ? 10 : H - size - 44;
     var g = gInset.attr('transform', 'translate(' + x + ',' + y + ')');
     g.append('rect').attr('class', 'inset-bg').attr('width', size).attr('height', size);
-    g.append('path').attr('class', 'inset-pb').attr('d', insetPunjabPath(punjab));
-    g.append('path').attr('class', 'inset-six').attr('d', insetPunjabPath(sixFeatures));
+    g.append('path').attr('class', 'inset-pb').attr('d', insetPath(punjab));
+    g.append('path').attr('class', 'inset-six').attr('d', insetPath(sixFeatures));
     var lonL = (-cam.tx / cam.k) / C, lonR = ((W - cam.tx) / cam.k) / C, latT = cam.ty / cam.k, latB = (cam.ty - H) / cam.k;
     var a = proj(lonL, latT), c = proj(lonR, latB);
     var rx = clamp(a[0], 0, size), ry = clamp(a[1], 0, size), rw = clamp(c[0], 0, size) - rx, rh = clamp(c[1], 0, size) - ry;
     g.append('rect').attr('class', 'inset-view').attr('x', rx).attr('y', ry).attr('width', Math.max(2, rw)).attr('height', Math.max(2, rh));
-    g.append('text').attr('class', 'map-label small').attr('x', 4).attr('y', size + 14).text('Punjab');
+    if (!split) g.append('text').attr('class', 'map-label small').attr('x', 4).attr('y', size + 14).text('Punjab');
   }
 
   function focusPoint() {
@@ -480,57 +521,118 @@
     return { lon: lon, lat: lat, lines: ['Sangrur district', lat.toFixed(2) + '\u00b0 N, ' + lon.toFixed(2) + '\u00b0 E'] };
   }
 
-  /* ------------------------------------------------------------ fire detections */
-  var lastFireKey = '';
+  /* ------------------------------------------------------------ fire detections: new days are drawn on top, nothing is redrawn while scrolling forward */
   function drawFires(force) {
-    if (!ctx || !cam || cssFlying) return;
-    var fkey = [fireState.key, fireState.dayMax, cam.k.toFixed(3), cam.tx.toFixed(1), cam.ty.toFixed(1), W, H, dpr, stageEl.classList.contains('on-sat')].join('|');
-    if (!force && fkey === lastFireKey) return;
-    lastFireKey = fkey;
+    if (!ctx || !cam || flying) return;
+    var onSat = stageEl.classList.contains('on-sat'), onScars = active >= 0 && !!STEPS[active].scars;
+    var key = [fireState.key, cam.k.toFixed(3), cam.tx.toFixed(1), cam.ty.toFixed(1), W, H, dpr, onSat, onScars, tok('--accent')].join('|');
+    var dmax = fireState.dayMax, full = force || key !== fireDrawn.key || dmax < fireDrawn.day;
+    if (!full && dmax === fireDrawn.day) return;
+    var from = full ? -1 : fireDrawn.day;
+    fireDrawn = { key: key, day: dmax };
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    if (full) ctx.clearRect(0, 0, W, H);
     var set = fireState.key ? fires[fireState.key] : null;
     if (!set) return;
-    var onSat = stageEl.classList.contains('on-sat');
-    var k = cam.k, tx = cam.tx, ty = cam.ty, dmax = fireState.dayMax, i, p, x, y, pts = set.pts;
-    var dense = pts.length > 30000 ? 0.62 : pts.length > 8000 ? 0.8 : 1, r = clamp(k / 300, 1.2, 4.5) * dense;
-    ctx.globalAlpha = (onSat ? 0.95 : 0.8) * (dense < 1 ? 0.85 : 1);
-    ctx.fillStyle = onSat ? '#ffb23e' : (tok('--ember') || '#b8371a');
-    ctx.beginPath();
-    for (i = 0; i < pts.length; i++) {
-      p = pts[i]; if (p.day > dmax) break;
-      if (p.day >= dmax - 1 && dmax < SEASON_DAYS - 1) continue;
-      x = tx + k * p.wx; y = ty + k * p.wy;
-      if (x < -5 || y < -5 || x > W + 5 || y > H + 5) continue;
-      if (r < 1.8) { ctx.rect(x - r, y - r, 2 * r, 2 * r); } else { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832); }
-    }
-    ctx.fill();
-    if (dmax < SEASON_DAYS - 1) {
-      ctx.globalAlpha = 1; ctx.fillStyle = onSat ? '#fff3c4' : (tok('--spark') || '#ef9f2f'); ctx.beginPath();
-      for (i = 0; i < pts.length; i++) {
-        p = pts[i]; if (p.day > dmax) break; if (p.day < dmax - 1) continue;
-        x = tx + k * p.wx; y = ty + k * p.wy;
-        ctx.moveTo(x + r * 1.5, y); ctx.arc(x, y, r * 1.5, 0, 6.2832);
+    var pts = set.pts, k = cam.k, tx = cam.tx, ty = cam.ty, i0 = set.dayStart[from + 1], i1 = set.dayStart[Math.min(dmax, SEASON_DAYS - 1) + 1];
+    var dense = pts.length > 30000 ? 0.62 : pts.length > 8000 ? 0.8 : 1, r = clamp(k / 300, 1.2, 4.5) * dense, i, p, x, y;
+    if (onScars) {                             // small dots with a thin halo, so the scars stay the main picture
+      r = clamp(k / 420, 0.9, 1.6);
+      ctx.fillStyle = tok('--clear'); ctx.beginPath();
+      for (i = i0; i < i1; i++) {
+        p = pts[i]; x = tx + k * p.wx; y = ty + k * p.wy;
+        if (x < -5 || y < -5 || x > W + 5 || y > H + 5) continue;
+        ctx.moveTo(x + r + 0.9, y); ctx.arc(x, y, r + 0.9, 0, 6.2832);
       }
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    ctx.fillStyle = onSat ? '#ffb23e' : tok('--accent');
+    ctx.beginPath();
+    for (i = i0; i < i1; i++) {
+      p = pts[i]; x = tx + k * p.wx; y = ty + k * p.wy;
+      if (x < -5 || y < -5 || x > W + 5 || y > H + 5) continue;
+      if (r < 1.8 && !onScars) ctx.rect(x - r, y - r, 2 * r, 2 * r); else { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832); }
+    }
+    ctx.fill();
   }
+
+  /* ------------------------------------------------------------ Sentinel-2 burn scars: one value per 250 m pixel, coloured once */
+  function hexRGB(h) {
+    h = h.replace('#', '');
+    if (h.length === 3) h = h.replace(/(.)/g, '$1$1');
+    var n = parseInt(h, 16);
+    return [n >> 16 & 255, n >> 8 & 255, n & 255];
+  }
+  function scarBitmap() {
+    var colour = tok('--scar');
+    if (scars.bitmap && scars.colour === colour) return scars.bitmap;
+    var img = scars.img, c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    var x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    var data = x.getImageData(0, 0, c.width, c.height), px = data.data, rgb = hexRGB(colour);
+    for (var i = 0; i < px.length; i += 4) {
+      if (px[i] >= 2) { px[i] = rgb[0]; px[i + 1] = rgb[1]; px[i + 2] = rgb[2]; px[i + 3] = 255; } else px[i + 3] = 0;
+    }
+    x.putImageData(data, 0, 0);
+    scars.bitmap = c; scars.colour = colour;
+    return c;
+  }
+  var cpath = null;
+  function drawScars() {
+    if (!sctx || !cam || flying) return;
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sctx.clearRect(0, 0, W, H);
+    if (!scars.on || !scars.img || !burntData) return;
+    var b = burntData.bounds, p0 = P(b[0], b[3]), p1 = P(b[2], b[1]);
+    sctx.globalAlpha = 0.86;
+    sctx.imageSmoothingEnabled = true;
+    sctx.drawImage(scarBitmap(), p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]);
+    sctx.globalAlpha = 1;
+    cpath = cpath || d3.geoPath(screenT, sctx);
+    sctx.beginPath(); cpath(districtMesh); sctx.lineWidth = 0.6; sctx.strokeStyle = tok('--scar-line'); sctx.stroke();
+    sctx.beginPath(); cpath(punjab); sctx.lineWidth = 1.2; sctx.strokeStyle = tok('--ink'); sctx.stroke();
+  }
+
   function updateHud() {
-    var s = active >= 0 ? STEPS[active] : null, set = s && s.fires && fires[s.fires];
-    if (!set || s.focus) { hud.classList.remove('on'); return; }
-    var dmax = fireState.dayMax, n = 0;
-    while (n < set.pts.length && set.pts[n].day <= dmax) n++;
-    hud.innerHTML = '<b>' + set.season + ' season</b>, 15 Sep to ' + shortDate(seasonDate(set.season, Math.min(dmax, set.lastDay))) +
-      '<br><span class="hud-dot"></span>' + fmt(n) + ' fire detections, VIIRS on NOAA-20';
-    hud.classList.add('on');
+    var s = active >= 0 ? STEPS[active] : null, set = s && s.fires && fires[s.fires], sc = s && s.scars && scars.img;
+    var html = '';
+    if (s && !s.focus && (set || sc)) {
+      var season = sc ? scars.rec.season : set.season;
+      var until = sc ? isoDate(scars.rec.to) : seasonDate(set.season, Math.min(fireState.dayMax, set.lastDay));
+      html = '<b>' + season + ' season</b>, 15 Sep to ' + shortDate(until);
+      if (sc) html += '<br><span class="hud-key scar"></span>land with a burn scar, Sentinel-2';
+      if (set) html += '<br><span class="hud-key fire"></span>' + fmt(set.dayStart[Math.min(fireState.dayMax, SEASON_DAYS - 1) + 1]) + ' fire detections, VIIRS';
+    }
+    if (html === hudHTML) return;
+    hudHTML = html;
+    if (html) hud.innerHTML = html;
+    hud.classList.toggle('on', !!html);
   }
 
   /* ------------------------------------------------------------ steps */
+  function creditFor(s, satGroup) {
+    if (s.photo && assets.photo) return assets.photo.credit;
+    var parts = [];
+    if (satGroup) {
+      var shown = assets.sat.filter(function (x) { return x.meta.group === satGroup; }).map(function (x) { return x.meta; }), m = shown[shown.length - 1];
+      var when = m.date ? ', ' + longDate(isoDate(m.date)) : '';
+      var sensors = shown.map(function (x) { return (x.layer || '').indexOf('MODIS') === 0 ? 'MODIS on Terra' : 'VIIRS on Suomi NPP'; })
+        .filter(function (v, k, arr) { return arr.indexOf(v) === k; }).join(' and ');
+      parts.push(m.group === 'hls' ? 'Image: NASA HLS, ' + (m.sensor || '') + when + ', via NASA GIBS. Contains modified Copernicus Sentinel data.'
+        : m.group === 'bm' ? 'Image: NASA Blue Marble Next Generation (MODIS composite), via NASA GIBS.'
+        : 'Image: NASA GIBS, ' + sensors + when + '.');
+    }
+    if (s.scars && scars.img) parts.push('Burn scars: our classification of Copernicus Sentinel-2 images (CDSE).');
+    if (s.wind) parts.push(wind.measured ? 'Wind: NASA POWER, MERRA-2.' : 'Wind lines are schematic.');
+    if (s.fires && fires[s.fires]) parts.push('Fires: NASA FIRMS, VIIRS on NOAA-20.');
+    parts.push('Boundaries: INDIAN-SHAPEFILES (datta07), Natural Earth.');
+    return parts.join(' ');
+  }
   function setStep(i) {
-    if (i === active) return;
+    if (i === active || !STEPS[i]) return;
     active = i;
-    stepEls.forEach(function (el, j) { el.classList.toggle('is-active', j === i); });
+    stepEls.forEach(function (el) { el.classList.toggle('is-active', +el.getAttribute('data-step') === i); });
     var s = STEPS[i], satGroup = pickSat(s.sat), satOn = !!satGroup;
     stageEl.classList.toggle('on-sat', satOn);
     var want = {};
@@ -538,38 +640,19 @@
     Object.keys(layers).forEach(function (n) { setLayer(n, !!want[n]); });
     assets.sat.forEach(function (sat) {
       var on = satOn && (sat.meta.group === satGroup || (UNDER[satGroup] || []).indexOf(sat.meta.group) >= 0);
-      if (on !== sat.on) { sat.on = on; fade(sat.el, on, 650); }
+      if (on !== sat.on) { sat.on = on; if (on && cam) atBase(function () { placeSat(sat); }); fade(sat.el, on, 650); }
     });
     fade(dimRect, satOn && s.dim, 500);
-    fade(gWind, !!s.wind, 600);
+    setWindOn(!!s.wind);
+    scars.on = !!(s.scars && scars.img);
+    scarCanvas.style.opacity = scars.on ? 1 : 0;
     fireState.key = s.fires && fires[s.fires] ? s.fires : null;
     if (!s.scrub) fireState.dayMax = SEASON_DAYS - 1;
     canvas.style.opacity = fireState.key ? 1 : 0;
     var showPhoto = !!(s.photo && assets.photo);
-    if (showPhoto && cam) {
-      var fpt = focusPoint(), sp = P(fpt.lon, fpt.lat);
-      photo.style.setProperty('--px', clamp(sp[0] / W * 100, 0, 100).toFixed(1) + '%');
-      photo.style.setProperty('--py', clamp(sp[1] / H * 100, 0, 100).toFixed(1) + '%');
-    }
     photo.classList.toggle('on', showPhoto);
     credit.classList.toggle('on-photo', showPhoto);
-    var parts = [];
-    if (showPhoto) parts.push(assets.photo.credit);
-    else {
-      if (satOn) {
-        var shown = assets.sat.filter(function (x) { return x.meta.group === satGroup; }).map(function (x) { return x.meta; }), m = shown[shown.length - 1];
-        var when = m.date ? ', ' + longDate(new Date(m.date + 'T00:00:00Z')) : '';
-        var sensors = shown.map(function (x) { return (x.layer || '').indexOf('MODIS') === 0 ? 'MODIS on Terra' : 'VIIRS on Suomi NPP'; })
-          .filter(function (v, k, arr) { return arr.indexOf(v) === k; }).join(' and ');
-        parts.push(m.group === 'hls' ? 'Image: NASA HLS, ' + (m.sensor || '') + when + ', via NASA GIBS. Contains modified Copernicus Sentinel data.'
-          : m.group === 'bm' ? 'Image: NASA Blue Marble Next Generation (MODIS composite), via NASA GIBS.'
-          : 'Image: NASA GIBS, ' + sensors + when + '.');
-      }
-      if (s.wind) parts.push(wind.measured ? 'Wind: NASA POWER, MERRA-2.' : 'Wind lines are schematic.');
-      if (fireState.key) parts.push('Fires: NASA FIRMS, VIIRS on NOAA-20.');
-      parts.push('Boundaries: INDIAN-SHAPEFILES (datta07), Natural Earth.');
-    }
-    credit.textContent = parts.join(' ');
+    credit.textContent = creditFor(s, satGroup);
     flyTo(viewFor(i));
     updateScrub();
   }
@@ -577,40 +660,58 @@
     if (active < 0) return;
     var s = STEPS[active];
     if (s.scrub && fireState.key) {
-      var r = stepEls[active].getBoundingClientRect(), vh = window.innerHeight;
-      var prog = clamp((vh * 0.62 - r.top) / (r.height * 0.8), 0, 1);
+      var el = stepEls[active], r = el.getBoundingClientRect(), vh = window.innerHeight, prog;
+      if (splitMQ.matches) prog = clamp((vh * 0.8 - r.top) / (r.height * 0.85), 0, 1);
+      else prog = clamp((vh * 0.62 - r.top) / (r.height * 0.8), 0, 1);
       fireState.dayMax = reduceMotion ? SEASON_DAYS - 1 : Math.round(prog * (SEASON_DAYS - 1));
       drawFires();
     }
     updateHud();
   }
   function refreshStep() { if (active >= 0) { var i = active; active = -1; setStep(i); } }
+  var observer = null;
+  function observeSteps() {                   // a step starts when its text reaches the reading band
+    if (observer) observer.disconnect();
+    observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) setStep(+e.target.getAttribute('data-step')); });
+    }, { rootMargin: splitMQ.matches ? '-58% 0px -24% 0px' : '-50% 0px -49% 0px', threshold: 0 });
+    stepEls.forEach(function (st) { observer.observe(st); });
+  }
   function initStage() {
     buildStage();
     setWind(schematicField(), false);
     setStep(0);
-    var byCard = narrowMQ.matches;
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) setStep(+e.target.closest('.step').getAttribute('data-step')); });
-    }, byCard ? { rootMargin: '0px 0px -40% 0px', threshold: 0 } : { rootMargin: '-50% 0px -49% 0px', threshold: 0 });
-    stepEls.forEach(function (st) { io.observe(byCard ? (st.querySelector('.panel') || st) : st); });
+    observeSteps();
+    var relayout = function () { observeSteps(); resizeStage(true); };
+    if (splitMQ.addEventListener) splitMQ.addEventListener('change', relayout);
+    else if (splitMQ.addListener) splitMQ.addListener(relayout);
   }
 
   /* ------------------------------------------------------------ data written by the pipeline (all optional) */
   function getJSON(url) {
     return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
   }
+  function setCover(list) {                   // upright phones open on the smoke of 11 November 2021
+    var cover = document.querySelector('.cover'), s = list.filter(function (x) { return x.group === 'viirs'; })[0];
+    if (!cover || !s) return;
+    var b = s.bounds, win = [72.0, 27.4, 80.5, 32.85], ww = win[2] - win[0], wh = win[3] - win[1], bw = b[2] - b[0], bh = b[3] - b[1];
+    cover.style.backgroundImage = 'url("' + (s.file_m || s.file) + '")';
+    cover.style.backgroundSize = (bw / ww * 100).toFixed(2) + '% auto';
+    cover.style.backgroundPosition = ((win[0] - b[0]) / (bw - ww) * 100).toFixed(2) + '% ' + ((b[3] - win[3]) / (bh - wh) * 100).toFixed(2) + '%';
+    root.classList.add('cover-ready');
+  }
   function loadAssets() {
     return getJSON('data/assets.json').then(function (a) {
       (a.sat || []).forEach(addSatImage);
+      setCover(a.sat || []);
       if (assets.field) {
         root.classList.add('hls-ready');
-        put('hlsDate', longDate(new Date(assets.field.date + 'T00:00:00Z')));
+        put('hlsDate', longDate(isoDate(assets.field.date)));
         put('hlsSensor', assets.field.sensor || 'Sentinel-2');
       }
       if (a.photo && a.photo.file) {
         photo.onload = function () { assets.photo = a.photo; refreshStep(); };
-        photo.src = narrowMQ.matches && a.photo.file_m ? a.photo.file_m : a.photo.file;
+        photo.src = smallMQ.matches && a.photo.file_m ? a.photo.file_m : a.photo.file;
       }
       if (assets.sat.length) { focus = null; refreshStep(); }
     }).catch(function () { /* without imagery the vector map stands on its own */ });
@@ -622,25 +723,75 @@
       refreshStep();
     }).catch(function () { /* the schematic flow stays, and the page says so */ });
   }
-  var burntData = null;
-  var DNAME = { 'Firozpur': 'Ferozepur', 'Sahibzada Ajit Singh Nagar': 'S.A.S. Nagar', 'Shahid Bhagat Singh Nagar': 'S.B.S. Nagar' };
-  var SIX = {};
-  F.districts.forEach(function (f) { if (f.properties.six) SIX[f.properties.name] = 1; });
+
+  function s2Seasons() {                      // seasons computed with the current method, oldest first
+    if (!burntData) return [];
+    return Object.keys(burntData.seasons).sort().map(function (k) { var r = burntData.seasons[k]; r.season = +k; return r; })
+      .filter(function (r) { return r.weekly && r.weekly.length && r.km2 != null; });
+  }
+  function s2Pair() {
+    var list = s2Seasons(), cur = list[list.length - 1];
+    var prev = cur ? list.filter(function (r) { return r.season === cur.season - 1; })[0] : null;
+    return cur && prev ? [cur, prev] : null;
+  }
+  function countFor(season) { var c = D.counts.filter(function (x) { return x.season === season; })[0]; return c && !c.partial ? c.fires : null; }
+  function pctPair(a, b) {                     // one decimal when both round to the same whole number
+    var same = b != null && Math.round(a * 100) === Math.round(b * 100);
+    var f = function (v) { return (same ? (v * 100).toFixed(1) : Math.round(v * 100)) + '%'; };
+    return [f(a), b != null ? f(b) : ''];
+  }
+  function lakh(km2) { return (km2 / 1000).toFixed(1); }
+  function scarsSentence(cur) {
+    var ref = burntData.seasons[String(REF_SEASON)], useRef = !!(ref && ref.weekly && cur.season !== REF_SEASON);
+    var pp = pctPair(cur.share, useRef ? ref.share : null);
+    var s = 'Between 15 September and ' + longDate(isoDate(cur.to)) + ', they show a burn scar on about ' + pp[0] +
+      ' of Punjab\u2019s land, some ' + lakh(cur.km2) + ' lakh hectares.';
+    if (useRef) {
+      var ca = countFor(REF_SEASON), cb = countFor(cur.season), n = ca && cb && cur.final ? Math.round(ca / cb) : 0;
+      s += ' In ' + REF_SEASON + (n >= 2 ? ', when the official count was ' + (n <= 10 ? NUM[n] : n) + ' times as high,' : ',') + ' the share was about ' + pp[1] + '.';
+    }
+    return s;
+  }
+  function trendSentence(list) {
+    var fin = list.filter(function (r) { return r.final && countFor(r.season); });
+    for (var i = 1; i < fin.length; i++) if (fin[i].season !== fin[i - 1].season + 1) return '';   // only an unbroken series
+    if (fin.length < 4) return '';
+    var a = fin[0], b = fin[fin.length - 1], d = (b.km2 - a.km2) / a.km2;
+    var cd = Math.round((1 - countFor(b.season) / countFor(a.season)) * 100);
+    var change = Math.abs(d) < 0.05 ? 'little changed' : (d < 0 ? 'a fall of ' : 'a rise of ') + Math.round(Math.abs(d) * 100) + '%';
+    return 'Our own estimate, made from Sentinel-2 images in the same way for every season since ' + a.season + ', puts the land with a burn scar at ' +
+      lakh(a.km2) + ' lakh hectares in ' + a.season + ' and ' + lakh(b.km2) + ' lakh hectares in ' + b.season + ', ' + change +
+      ', while the official count fell by ' + cd + '% (Figure 1).';
+  }
   function loadBurnt() {
     return getJSON('data/burnt.json').then(function (b) {
-      if (!b || b.status !== 'ok' || !b.seasons || !Object.keys(b.seasons).length) throw new Error('no burnt-land data');
+      if (!b || b.version !== 2 || b.status !== 'ok' || !b.seasons || !b.bounds) return;
       burntData = b;
-      var yrs = Object.keys(b.seasons).sort(), cur = b.seasons[yrs[yrs.length - 1]], prev = yrs.length > 1 ? b.seasons[yrs[yrs.length - 2]] : null;
-      var sec = document.getElementById('live'), part = document.getElementById('live-burnt');
-      var same = prev && Math.round(cur.state_share * 100) === Math.round(prev.state_share * 100);
-      var pct = function (v) { return (same ? (v * 100).toFixed(1) : Math.round(v * 100)) + '%'; };
-      if (!sec || !part) return;
-      sec.hidden = false; part.hidden = false;
-      part.querySelector('.burnt-lede').textContent = 'Sentinel-2 shows a burn scar at least once this season, 15 September to ' +
-        longDate(new Date(cur.to + 'T00:00:00Z')) + ', on about ' + pct(cur.state_share) + ' of Punjab’s cloud-free land' +
-        (prev ? ', against about ' + pct(prev.state_share) + ' over the whole of ' + yrs[yrs.length - 2] + '.' : '.');
-      renderChart(part.querySelector('[data-chart="burnt"]'));
-    }).catch(function () { /* the chart stays hidden until the weekly estimate exists */ });
+      var list = s2Seasons();
+      if (!list.length) return;
+      root.classList.add('s2-ready');
+      var cur = list[list.length - 1];
+      if (mapOK && cur.raster && cur.raster.file) {
+        var img = new Image();
+        img.onload = function () {
+          scars.img = img; scars.rec = cur; scars.bitmap = null;
+          put('scarsLine', scarsSentence(cur));
+          root.classList.add('scars-ready');
+          refreshStep();
+        };
+        img.src = smallMQ.matches && cur.raster.file_m ? cur.raster.file_m : cur.raster.file;
+      }
+      var trend = trendSentence(list), tp = document.getElementById('s2-trend');
+      if (tp && trend) { put('s2Trend', trend); tp.hidden = false; }
+      document.querySelectorAll('.s2-data').forEach(function (n) { n.hidden = false; });
+      var fc = document.querySelector('[data-chart="counts"]');
+      if (fc) {
+        fc.setAttribute('aria-label', (fc.getAttribute('aria-label') || '').replace(/ Our Sentinel-2 estimate.*$/, '') + ' Our Sentinel-2 estimate, in lakh hectares: ' +
+          list.map(function (r) { return lakh(r.km2) + ' in ' + r.season + (r.final ? '' : ' (to ' + shortDate(isoDate(r.to)) + ')'); }).join(', ') + '.');
+        renderChart(fc);
+      }
+      showLive();
+    }).catch(function () { /* the Sentinel-2 parts stay hidden until the estimate exists */ });
   }
   function prepSeason(js, names) {
     var ix = {};
@@ -648,7 +799,9 @@
     var pts = js.rows.map(function (r) {
       return { lon: r[ix.lon], lat: r[ix.lat], day: r[ix.day], min: r[ix.min], frp: r[ix.frp] || 0, district: names[r[ix.dist]] || null, wx: r[ix.lon] * C, wy: -r[ix.lat] };
     }).sort(function (a, b) { return a.day - b.day; });
-    return { season: js.season, pts: pts, lastDay: js.last_day, through: js.through, total: js.count };
+    var dayStart = new Array(SEASON_DAYS + 1), j = 0;
+    for (var d = 0; d <= SEASON_DAYS; d++) { while (j < pts.length && pts[j].day < d) j++; dayStart[d] = j; }
+    return { season: js.season, pts: pts, dayStart: dayStart, lastDay: js.last_day, through: js.through, total: js.count };
   }
   function loadFires() {
     return getJSON('data/live.json').then(function (live) {
@@ -659,136 +812,200 @@
         fires.B = prepSeason(pair[1], live.districts || []);
         root.classList.add('live-ready');
         put('countA', fmt(fires.A.total)); put('seasonB', fires.B.season); put('countB', fmt(fires.B.total));
-        put('throughB', fires.B.through ? ' to ' + longDate(new Date(fires.B.through + 'T00:00:00Z')) : '');
+        put('throughB', fires.B.through ? ' to ' + longDate(isoDate(fires.B.through)) : '');
         if (live.updated) put('updatedLine', '; the last update ran on ' + longDate(new Date(live.updated)));
         focus = null;
         refreshStep();
-        renderLive(live);
+        showLive();
       });
     }).catch(function () { /* the page keeps the official figures */ });
   }
+  function liveLede(hasF, pair) {
+    var out = [];
+    if (hasF) {
+      var c = fires.meta.cumulative, a = c.current.total_shown, b = c.compare.toDate, ch = b ? (a - b) / b : 0, p = Math.round(Math.abs(ch) * 100);
+      var through = fires.B && fires.B.through ? isoDate(fires.B.through) : seasonDate(c.current.season, c.current.values.length - 1);
+      out.push('From 15 September to ' + longDate(through) + ', the satellite recorded ' + fmt(a) + ' fire detections in Punjab, ' +
+        (p < 3 ? 'about as many as' : p + '% ' + (ch > 0 ? 'more' : 'fewer') + ' than') + ' by the same date in ' + c.compare.season + '.');
+    }
+    if (pair) {
+      var cur = pair[0], prev = pair[1], wk = cur.weekly.length - 1, pp = pctPair(cur.weekly[wk], prev.weekly[Math.min(wk, prev.weekly.length - 1)]);
+      out.push('Sentinel-2 showed a burn scar on ' + pp[0] + ' of Punjab\u2019s land, against ' + pp[1] + (cur.final ? ' in ' + prev.season : ' by the same week of ' + prev.season) + '.');
+    }
+    return out.join(' ');
+  }
+  function showLive() {
+    var sec = document.getElementById('live');
+    if (!sec) return;
+    var hasF = !!(fires.meta && fires.meta.cumulative), pair = s2Pair();
+    if (!hasF && !pair) return;
+    sec.hidden = false;
+    sec.classList.toggle('two', !!(hasF && pair));
+    [['live-fires', hasF], ['live-burnt', !!pair]].forEach(function (q) {
+      var el = document.getElementById(q[0]);
+      if (!el) return;
+      el.hidden = !q[1];
+      if (q[1]) renderChart(el.querySelector('[data-chart]'));
+    });
+    sec.querySelectorAll('.note-fires').forEach(function (n) { n.hidden = !hasF; });
+    sec.querySelectorAll('.note-burnt').forEach(function (n) { n.hidden = !pair; });
+    var lede = document.getElementById('live-lede');
+    if (lede) lede.textContent = liveLede(hasF, pair);
+  }
 
-  /* ------------------------------------------------------------ charts */
+  /* ------------------------------------------------------------ charts: greys, with one colour for burning */
   function frame(el, h) {
     el.innerHTML = '';
-    var w = Math.max(280, el.clientWidth);
+    var w = Math.max(260, el.clientWidth);
     var svg = d3.select(el).append('svg').attr('width', w).attr('height', h).attr('viewBox', '0 0 ' + w + ' ' + h);
     return { svg: svg, w: w, h: h };
   }
   function txt(g, x, y, s, cls, anchor) {
     return g.append('text').attr('x', x).attr('y', y).attr('class', cls || null).attr('text-anchor', anchor || 'start').text(s);
   }
+  function hline(g, x1, x2, y, cls) { return g.append('line').attr('x1', x1).attr('x2', x2).attr('y1', y).attr('y2', y).attr('class', cls); }
+  function vline(g, x, y1, y2, cls) { return g.append('line').attr('x1', x).attr('x2', x).attr('y1', y1).attr('y2', y2).attr('class', cls); }
+  function spread(items, gap) {
+    items.sort(function (a, b) { return a.y - b.y; });
+    for (var i = 1; i < items.length; i++) if (items[i].y - items[i - 1].y < gap) items[i].y = items[i - 1].y + gap;
+    return items;
+  }
   var minus = function (v, dp) { return (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(dp); };
+  function marker(g, kind, x, y) {
+    if (kind === 's2') {
+      hline(g, x - 7, x + 7, y, 'line-accent');
+      return g.append('circle').attr('cx', x).attr('cy', y).attr('r', 3.2).attr('class', 'dot-accent');
+    }
+    if (kind === 'prsc') return g.append('circle').attr('cx', x).attr('cy', y).attr('r', 3.4).attr('class', 'mk-fill');
+    return g.append('rect').attr('x', x - 3.3).attr('y', y - 3.3).attr('width', 6.6).attr('height', 6.6).attr('class', 'mk-open');
+  }
+  function legend(g, items, maxW, y0) {     // left to right, wrapping when needed; returns the last row's y
+    var x = 0, y = y0;
+    items.forEach(function (it) {
+      var t = txt(g, 0, 0, it.label, 't-sub'), w = 19 + t.node().getComputedTextLength();
+      if (x > 0 && x + w > maxW) { x = 0; y += 17; }
+      t.attr('x', x + 19).attr('y', y);
+      marker(g, it.kind, x + 7, y - 4);
+      x += w + 16;
+    });
+    return y;
+  }
+  function smallMultiple(el, series, yFmt) {   // one measure through the season: this season against the last
+    var w = Math.max(260, el.clientWidth), h = 212, m = { l: 0, r: 86, t: 14, b: 24 }, g = frame(el, h).svg;
+    var ymax = d3.max(series, function (s) { return d3.max(s.pts, function (p) { return p[1]; }); }) || 1;
+    var y = d3.scaleLinear().domain([0, ymax]).nice(4).range([h - m.b, m.t]);
+    var x = d3.scaleLinear().domain([0, SEASON_DAYS - 1]).range([m.l, w - m.r]);
+    y.ticks(4).forEach(function (t) { hline(g, m.l, w - m.r, y(t), t ? 'grid' : 'base'); if (t) txt(g, m.l, y(t) - 4, yFmt(t)); });
+    (w - m.r - m.l < 300 ? [0, 47, 76] : [0, 16, 47, 76]).forEach(function (d) {
+      txt(g, x(d), h - 6, shortDate(seasonDate(2001, d)), null, d ? (d === 76 ? 'end' : 'middle') : 'start');
+    });
+    var line = d3.line().x(function (p) { return x(p[0]); }).y(function (p) { return y(p[1]); });
+    var labels = [];
+    series.forEach(function (s) {
+      g.append('path').attr('d', line(s.pts)).attr('class', 'line-' + s.cls);
+      var lp = s.pts[s.pts.length - 1];
+      labels.push({ x: x(lp[0]) + 6, y: y(lp[1]) + 4, text: s.label, cls: 't-' + s.cls });
+    });
+    spread(labels, 15).forEach(function (l) { txt(g, l.x, l.y, l.text, l.cls); });
+  }
 
   var charts = {
     counts: function (el) {
-      var w = Math.max(280, el.clientWidth), narrow = w < 640, gap = 44;
-      var pw = narrow ? w : (w - gap) / 2, ph = 250, h = narrow ? ph * 2 + 36 : ph;
-      var f = frame(el, h), seasons = [2021, 2022, 2023, 2024, 2025, 2026];
-      var A = f.svg.append('g'), B = f.svg.append('g').attr('transform', narrow ? 'translate(0,' + (ph + 36) + ')' : 'translate(' + (pw + gap) + ',0)');
-      txt(A, 0, 12, 'Official fire counts', 'lab-strong');
-      var xa = d3.scaleBand().domain(seasons).range([0, pw]).paddingInner(0.3).paddingOuter(0.05);
-      var ya = d3.scaleLinear().domain([0, 80000]).range([ph - 26, 40]);
-      A.append('line').attr('x1', 0).attr('x2', pw).attr('y1', ya(0)).attr('y2', ya(0)).style('stroke', 'var(--rule)');
+      var w = Math.max(260, el.clientWidth), narrow = w < 640, gap = 48;
+      var pw = narrow ? w : (w - gap) / 2, ph = 272, h = narrow ? ph * 2 + 40 : ph;
+      var f = frame(el, h), s2 = s2Seasons();
+      var all = D.counts.map(function (c) { return c.season; }).concat(s2.map(function (r) { return r.season; }));
+      var seasons = d3.range(d3.min(all), d3.max(all) + 1);
+      var A = f.svg.append('g'), B = f.svg.append('g').attr('transform', narrow ? 'translate(0,' + (ph + 40) + ')' : 'translate(' + (pw + gap) + ',0)');
+      var xa = d3.scaleBand().domain(seasons).range([0, pw]).paddingInner(0.34).paddingOuter(0.06), bw = xa.bandwidth();
+      var xc = function (s) { return xa(s) + bw / 2; }, bot = ph - 24;
+      txt(A, 0, 13, 'Official fire count', 't-title');
+      var ya = d3.scaleLinear().domain([0, 90000]).range([bot, 50]);
       D.counts.forEach(function (c) {
-        var x = xa(c.season), bw = xa.bandwidth();
-        A.append('rect').attr('x', x).attr('width', bw).attr('y', ya(c.fires)).attr('height', ya(0) - ya(c.fires)).style('fill', 'var(--ember)').style('fill-opacity', c.partial ? 0.45 : 0.9);
-        txt(A, x + bw / 2, ya(c.fires) - 6, fmt(c.fires), 'lab-strong', 'middle');
-        txt(A, x + bw / 2, ph - 8, c.season, null, 'middle');
-        if (c.partial) txt(A, x + bw / 2, ya(c.fires) - 21, c.partial, null, 'middle');
+        A.append('rect').attr('x', xa(c.season)).attr('width', bw).attr('y', ya(c.fires)).attr('height', ya(0) - ya(c.fires)).attr('class', 'bar');
+        txt(A, xc(c.season), ya(c.fires) - 6, fmt(c.fires), 't-val', 'middle');
       });
-      txt(B, 0, 12, 'Burnt area, lakh hectares', 'lab-strong');
-      var series = [{ m: 'PRSC', label: 'Punjab Remote Sensing Centre', dash: null, color: 'var(--ink)' },
-                    { m: 'iFOREST', label: 'iFOREST, Sentinel-2', dash: '5 4', color: 'var(--ink-2)' }];
-      var legendTwoLines = pw < 420, lx = 0;
-      series.forEach(function (s, k) {
-        var ly = legendTwoLines ? 30 + k * 16 : 30, x0 = legendTwoLines ? 0 : lx;
-        B.append('line').attr('x1', x0).attr('x2', x0 + 22).attr('y1', ly - 4).attr('y2', ly - 4).style('stroke', s.color).style('stroke-width', '2px').style('stroke-dasharray', s.dash);
-        var tl = txt(B, x0 + 28, ly, s.label);
-        if (!legendTwoLines) lx = x0 + 28 + tl.node().getComputedTextLength() + 18;
-      });
-      var xb = d3.scalePoint().domain(seasons).range([14, pw - 26]);
-      var yb = d3.scaleLinear().domain([0, 35]).range([ph - 26, legendTwoLines ? 64 : 50]);
-      [0, 10, 20, 30].forEach(function (t) {
-        B.append('line').attr('x1', 0).attr('x2', pw).attr('y1', yb(t)).attr('y2', yb(t)).style('stroke', t ? 'var(--rule-2)' : 'var(--rule)');
-        if (t) txt(B, pw, yb(t) - 4, t, null, 'end');
-      });
-      seasons.forEach(function (s) { txt(B, xb(s), ph - 8, s, null, 'middle'); });
-      series.forEach(function (s) {
-        var pts = D.burnt.filter(function (b) { return b.method === s.m; });
-        B.append('path').attr('d', d3.line().x(function (d) { return xb(d.season); }).y(function (d) { return yb(d.lakhHa); })(pts))
-          .style('fill', 'none').style('stroke', s.color).style('stroke-width', '2px').style('stroke-dasharray', s.dash);
-        pts.forEach(function (d) {
-          B.append('circle').attr('cx', xb(d.season)).attr('cy', yb(d.lakhHa)).attr('r', 4.5).style('fill', d.partial ? 'var(--page)' : s.color).style('stroke', s.color).style('stroke-width', '2px');
-          txt(B, xb(d.season), yb(d.lakhHa) + (s.m === 'PRSC' ? 19 : -10), d.lakhHa.toFixed(1), 'lab-strong', 'middle');
-        });
-      });
+      hline(A, 0, pw, ya(0), 'base');
+      seasons.forEach(function (s) { txt(A, xc(s), ph - 6, s, null, 'middle'); });
+      txt(B, 0, 13, 'Burnt area, lakh hectares', 't-title');
+      var items = [];
+      if (s2.length) items.push({ kind: 's2', label: 'Sentinel-2, our estimate' });
+      items.push({ kind: 'prsc', label: 'Punjab Remote Sensing Centre' }, { kind: 'iforest', label: 'iFOREST' });
+      var ly = legend(B, items, pw, 34);
+      var yb = d3.scaleLinear().domain([0, 35]).range([bot, ly + 24]);
+      [10, 20, 30].forEach(function (t) { hline(B, 0, pw, yb(t), 'grid'); txt(B, 0, yb(t) - 4, t); });
+      hline(B, 0, pw, yb(0), 'base');
+      seasons.forEach(function (s) { txt(B, xc(s), ph - 6, s, null, 'middle'); });
+      D.burnt.forEach(function (b) { marker(B, b.method === 'PRSC' ? 'prsc' : 'iforest', xc(b.season), yb(b.lakhHa)); });
+      if (s2.length) {
+        var pts = s2.map(function (r) { return { s: r.season, v: r.km2 / 1000, open: !r.final }; }), runs = [], run = [];
+        pts.forEach(function (p, i) { if (i && p.s !== pts[i - 1].s + 1) { runs.push(run); run = []; } run.push(p); });
+        runs.push(run);
+        var line = d3.line().x(function (p) { return xc(p.s); }).y(function (p) { return yb(p.v); });
+        runs.forEach(function (r) { if (r.length > 1) B.append('path').attr('d', line(r)).attr('class', 'line-accent'); });
+        pts.forEach(function (p) { B.append('circle').attr('cx', xc(p.s)).attr('cy', yb(p.v)).attr('r', 3.6).attr('class', p.open ? 'dot-accent-open' : 'dot-accent'); });
+        (pts.length > 1 ? [pts[0], pts[pts.length - 1]] : pts).forEach(function (p) { txt(B, xc(p.s), yb(p.v) + 18, p.v.toFixed(1), 't-accent halo', 'middle'); });
+      }
     },
 
     clock: function (el) {
-      var K = D.clock, w = Math.max(280, el.clientWidth), narrow = w < 560;
+      var K = D.clock, w = Math.max(260, el.clientWidth), narrow = w < 560;
       var padL = narrow ? 2 : 128, padR = 12, x = d3.scaleLinear().domain([6, 21]).range([padL, w - padR]);
-      var shadeTop = narrow ? 44 : 60, axisY = shadeTop + 66, bTitle = axisY + 62, rowGap = narrow ? 58 : 46;
-      var bRow = function (i) { return bTitle + 26 + i * rowGap + (narrow ? 16 : 0); };
-      var h = bRow(K.shares.length - 1) + 24, g = frame(el, h).svg;
-      // top: one day, the satellite passes, and where the peak of burning went
-      txt(g, 0, 14, 'When large fires burn', 'lab-strong');
-      g.append('rect').attr('x', x(15)).attr('width', x(21) - x(15)).attr('y', shadeTop).attr('height', axisY - shadeTop).style('fill', 'var(--ember-soft)');
+      var shadeTop = narrow ? 44 : 60, axisY = shadeTop + 66, bTitle = axisY + 64, rowGap = narrow ? 58 : 46;
+      var bRow = function (i) { return bTitle + 24 + i * rowGap + (narrow ? 16 : 0); };
+      var h = bRow(K.shares.length - 1) + 26, g = frame(el, h).svg;
+      txt(g, 0, 14, 'When large fires burn', 't-title');
+      g.append('rect').attr('x', x(15)).attr('width', x(21) - x(15)).attr('y', shadeTop).attr('height', axisY - shadeTop).attr('class', 'shade');
       txt(g, x(21) - 6, shadeTop + 16, narrow ? 'after 15:00' : 'after 15:00: no counting satellite overhead', null, 'end');
       K.passes.forEach(function (p) {
-        g.append('line').attr('x1', x(p.t)).attr('x2', x(p.t)).attr('y1', shadeTop - 6).attr('y2', axisY).style('stroke', 'var(--ink-2)').style('stroke-width', '1.3px').style('stroke-dasharray', '3 3');
-        txt(g, x(p.t), narrow ? shadeTop - 12 : shadeTop - 26, p.time + (narrow ? '' : ' pass'), 'lab-strong', 'middle');
+        vline(g, x(p.t), shadeTop - 6, axisY, 'pass');
+        txt(g, x(p.t), narrow ? shadeTop - 12 : shadeTop - 26, p.time + (narrow ? '' : ' pass'), 't-strong', 'middle');
         if (!narrow) txt(g, x(p.t), shadeTop - 12, p.sats, null, 'middle');
       });
-      g.append('line').attr('x1', x(6)).attr('x2', x(21)).attr('y1', axisY).attr('y2', axisY).style('stroke', 'var(--ink-3)').style('stroke-width', '1px');
+      hline(g, x(6), x(21), axisY, 'base');
       [6, 9, 12, 15, 18, 21].forEach(function (t) {
-        g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', axisY).attr('y2', axisY + 5).style('stroke', 'var(--ink-3)');
-        txt(g, x(t), axisY + 19, (t < 10 ? '0' : '') + t + ':00', null, t === 6 ? 'start' : t === 21 ? 'end' : 'middle');
+        vline(g, x(t), axisY, axisY + 4, 'base');
+        txt(g, x(t), axisY + 18, (t < 10 ? '0' : '') + t + ':00', null, t === 6 ? 'start' : t === 21 ? 'end' : 'middle');
       });
       var p0 = K.peaks[0], p1 = K.peaks[1], ay = axisY - 22;
-      g.append('path').attr('d', 'M' + (x(p0.t) + 9) + ',' + ay + 'L' + (x(p1.t) - 11) + ',' + ay).style('stroke', 'var(--ember)').style('stroke-width', '2px').style('fill', 'none');
-      g.append('path').attr('d', 'M' + (x(p1.t) - 18) + ',' + (ay - 5) + 'L' + (x(p1.t) - 9) + ',' + ay + 'L' + (x(p1.t) - 18) + ',' + (ay + 5)).style('stroke', 'var(--ember)').style('stroke-width', '2px').style('fill', 'none');
+      g.append('path').attr('d', 'M' + (x(p0.t) + 9) + ',' + ay + 'L' + (x(p1.t) - 10) + ',' + ay).attr('class', 'arrow');
+      g.append('path').attr('d', 'M' + (x(p1.t) - 16) + ',' + (ay - 4.5) + 'L' + (x(p1.t) - 9) + ',' + ay + 'L' + (x(p1.t) - 16) + ',' + (ay + 4.5)).attr('class', 'arrow');
       K.peaks.forEach(function (pk, k) {
-        g.append('circle').attr('cx', x(pk.t)).attr('cy', ay).attr('r', 6).style('fill', k ? 'var(--ember)' : 'var(--clear)').style('stroke', 'var(--ember)').style('stroke-width', '2px');
-        var label = narrow ? pk.year + ' peak' : pk.year + ' peak, ' + pk.label;
-        txt(g, x(pk.t) + (k ? 12 : -12), ay - 10, label, 'lab-ember halo', k ? 'start' : 'end');
+        g.append('circle').attr('cx', x(pk.t)).attr('cy', ay).attr('r', 5.5).attr('class', k ? 'dot-accent' : 'dot-open');
+        txt(g, x(pk.t) + (k ? 11 : -11), ay - 10, narrow ? pk.year + ' peak' : pk.year + ' peak, ' + pk.label, (k ? 't-accent' : 't-strong') + ' halo', k ? 'start' : 'end');
       });
-      // bottom: the share of large fires after 15:00
-      txt(g, 0, bTitle, 'Share of large fires that burned after 15:00', 'lab-strong');
+      txt(g, 0, bTitle, 'Share of large fires that burned after 15:00', 't-title');
       K.shares.forEach(function (r, i) {
-        var y = bRow(i), xa = x(6) + (x(21) - x(6)) * (1 - r.after / 100), barH = 22;
-        if (narrow) txt(g, 0, y - 6, r.label, 'lab-strong'); else txt(g, 0, y + barH / 2 + 4, r.label, 'lab-strong');
-        g.append('rect').attr('x', x(6)).attr('width', xa - x(6) - 1).attr('y', y).attr('height', barH).style('fill', 'var(--rule-2)');
-        g.append('rect').attr('x', xa).attr('width', x(21) - xa).attr('y', y).attr('height', barH).style('fill', 'var(--ember)');
+        var y = bRow(i), xa = x(6) + (x(21) - x(6)) * (1 - r.after / 100), barH = 20;
+        if (narrow) txt(g, 0, y - 6, r.label, 't-strong'); else txt(g, 0, y + barH / 2 + 4, r.label, 't-strong');
+        g.append('rect').attr('x', x(6)).attr('width', Math.max(0, xa - x(6) - 1)).attr('y', y).attr('height', barH).attr('class', 'shade');
+        g.append('rect').attr('x', xa).attr('width', x(21) - xa).attr('y', y).attr('height', barH).attr('class', 'fill-accent');
         var lab = (r.more ? 'more than ' : '') + r.after + '% after 15:00';
-        if (r.after >= 50) txt(g, xa + 8, y + barH / 2 + 4.5, lab, null, 'start').style('fill', '#ffffff').style('font-weight', 600);
-        else txt(g, xa - 8, y + barH / 2 + 4.5, lab, 'lab-ember', 'end');
+        if (r.after >= 50) txt(g, xa + 8, y + barH / 2 + 4.5, lab, 't-on-accent', 'start');
+        else txt(g, xa - 8, y + barH / 2 + 4.5, lab, 't-accent', 'end');
       });
     },
 
     costs: function (el) {
-      var w = Math.max(280, el.clientWidth), narrow = w < 560, m = { l: narrow ? 8 : 168, r: 74 }, rowH = narrow ? 58 : 44, top = 34;
+      var w = Math.max(260, el.clientWidth), narrow = w < 560, m = { l: narrow ? 8 : 168, r: 78 }, rowH = narrow ? 58 : 44, top = 36;
       var h = top + D.costs.length * rowH + 30, g = frame(el, h).svg;
       var x = d3.scaleLinear().domain([0, 3000]).range([m.l, w - m.r]);
-      [0, 1000, 2000, 3000].forEach(function (t) {
-        g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', top - 6).attr('y2', h - 24).style('stroke', 'var(--rule-2)');
-        txt(g, x(t), h - 8, inr(t), null, 'middle');
-      });
-      g.append('line').attr('x1', x(2500)).attr('x2', x(2500)).attr('y1', top - 10).attr('y2', h - 24).style('stroke', 'var(--field)').style('stroke-width', '2px');
-      txt(g, x(2500), top - 16, 'Contract: \u20b92,500 an acre', 'lab-strong', 'middle').style('fill', 'var(--field)');
+      [0, 1000, 2000, 3000].forEach(function (t) { vline(g, x(t), top - 6, h - 24, t ? 'grid' : 'base'); txt(g, x(t), h - 8, inr(t), null, 'middle'); });
+      vline(g, x(2500), top - 12, h - 24, 'ref');
+      txt(g, x(2500), top - 18, 'Contract: \u20b92,500 an acre', 't-strong', 'middle');
       D.costs.forEach(function (c, i) {
         var y = top + i * rowH + rowH / 2 + (narrow ? 8 : 0), lx = x(Math.max(c.p75, 2500)) + 8;
-        if (narrow) txt(g, m.l, y - 16, c.route + ', ' + c.detail, 'lab-strong');
-        else { txt(g, 0, y - 2, c.route, 'lab-strong'); txt(g, 0, y + 13, c.detail); }
-        g.append('line').attr('x1', x(c.p25)).attr('x2', x(c.p75)).attr('y1', y).attr('y2', y).style('stroke', 'var(--ink-2)').style('stroke-width', '3px');
-        g.append('circle').attr('cx', x(c.med)).attr('cy', y).attr('r', 5.5).style('fill', 'var(--ink)');
-        txt(g, lx, y + 4, inr(c.med), 'lab-strong');
+        if (narrow) txt(g, m.l, y - 15, c.route + ', ' + c.detail, 't-strong');
+        else { txt(g, 0, y - 2, c.route, 't-strong'); txt(g, 0, y + 13, c.detail); }
+        hline(g, x(c.p25), x(c.p75), y, 'range');
+        g.append('circle').attr('cx', x(c.med)).attr('cy', y).attr('r', 4.5).attr('class', 'dot-ink');
+        txt(g, lx, y + 4, inr(c.med), 't-strong');
         txt(g, lx, y + 18, 'n = ' + c.n);
       });
     },
 
     trial: function (el) {
-      var w = Math.max(280, el.clientWidth), narrow = w < 560, m = { l: narrow ? 8 : 180, r: 16 }, rowH = 30, groupGap = 30, top = 22;
+      var w = Math.max(260, el.clientWidth), narrow = w < 560, m = { l: narrow ? 8 : 184, r: 16 }, rowH = 30, groupGap = 30, top = 22;
       var rows = D.trial, h = top + rows.length * rowH + 2 * groupGap + 40, g = frame(el, h).svg;
       var x = d3.scaleLinear().domain([-10, 22]).range([m.l, w - m.r]);
       var y = 0, last = null, titles = [];
@@ -797,20 +1014,20 @@
         r._y = top + y + rowH / 2; y += rowH;
       });
       [-10, -5, 0, 5, 10, 15, 20].forEach(function (t) {
-        g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', top - 4).attr('y2', h - 26).style('stroke', t === 0 ? 'var(--ink-2)' : 'var(--rule-2)').style('stroke-width', t === 0 ? '1.2px' : '1px');
+        vline(g, x(t), top - 4, h - 26, t === 0 ? 'zero' : 'grid');
         txt(g, x(t), h - 8, (t > 0 ? '+' : '') + minus(t, 0), null, 'middle');
       });
-      titles.forEach(function (p) { txt(g, narrow ? m.l : 0, p.y + 12, p.title, 'lab-strong'); });
+      titles.forEach(function (p) { txt(g, narrow ? m.l : 0, p.y + 12, p.title, 't-title'); });
       rows.forEach(function (r) {
-        var lo = r.est - 1.96 * r.se, hi = r.est + 1.96 * r.se, adv = r.arm.indexOf('up front') >= 0, col = adv ? 'var(--field)' : 'var(--ink-3)';
-        if (!narrow) txt(g, 0, r._y + 4, r.arm);
-        g.append('line').attr('x1', x(lo)).attr('x2', x(hi)).attr('y1', r._y).attr('y2', r._y).style('stroke', col).style('stroke-width', '2.5px');
-        g.append('circle').attr('cx', x(r.est)).attr('cy', r._y).attr('r', 5.5).style('fill', col);
+        var lo = r.est - 1.96 * r.se, hi = r.est + 1.96 * r.se, adv = r.arm.indexOf('up front') >= 0, k = adv ? 'ink' : 'mute';
+        if (!narrow) txt(g, 0, r._y + 4, r.arm, adv ? 't-ink' : null);
+        hline(g, x(lo), x(hi), r._y, 'ci-' + k);
+        g.append('circle').attr('cx', x(r.est)).attr('cy', r._y).attr('r', 5).attr('class', 'dot-' + k);
         var lab = (narrow ? r.arm + ': ' : '') + (r.est > 0 ? '+' : '') + minus(r.est, 1) + ' (' + minus(lo, 1) + ' to ' + minus(hi, 1) + ')';
         var tx = x(hi) + 8, anchor = 'start';
         if (tx > w - 150) { tx = x(lo) - 8; anchor = 'end'; }
         if (narrow) { tx = m.l; anchor = 'start'; }
-        txt(g, tx, narrow ? r._y - 9 : r._y + 4, lab, adv ? 'lab-strong' : null, anchor);
+        txt(g, tx, narrow ? r._y - 9 : r._y + 4, lab, adv ? 't-strong' : null, anchor);
       });
     },
 
@@ -825,43 +1042,43 @@
         box.innerHTML = '<div><div class="k">At enrolment</div><div class="v">' + inr(adv) + '</div></div>' +
           '<div><div class="k">After a clean season</div><div class="v">' + inr(fin) + '</div></div>' +
           '<div><div class="k">In total</div><div class="v">' + inr(adv + fin) + '</div></div>';
-        var f = frame(el, 46), g = f.svg, x = d3.scaleLinear().domain([0, 43750]).range([0, f.w]);
-        g.append('rect').attr('x', 0).attr('width', f.w).attr('y', 8).attr('height', 18).style('fill', 'var(--rule-2)');
-        g.append('rect').attr('x', 0).attr('width', x(adv)).attr('y', 8).attr('height', 18).style('fill', 'var(--straw)');
-        g.append('rect').attr('x', x(adv)).attr('width', x(adv + fin) - x(adv)).attr('y', 8).attr('height', 18).style('fill', 'var(--field)');
-        txt(g, f.w, 42, 'most a farmer can receive: \u20b943,750', null, 'end');
+        var f = frame(el, 44), g = f.svg, x = d3.scaleLinear().domain([0, 43750]).range([0, f.w]);
+        g.append('rect').attr('x', 0).attr('width', f.w).attr('y', 8).attr('height', 14).attr('class', 'shade');
+        g.append('rect').attr('x', 0).attr('width', x(adv)).attr('y', 8).attr('height', 14).attr('class', 'fill-mute');
+        g.append('rect').attr('x', x(adv)).attr('width', x(adv + fin) - x(adv)).attr('y', 8).attr('height', 14).attr('class', 'fill-ink');
+        txt(g, f.w, 40, 'most a farmer can receive: \u20b943,750', null, 'end');
       };
       if (!input._wired) { input.addEventListener('input', draw); input._wired = true; }
       draw();
     },
 
     pay: function (el) {
-      var w = Math.max(280, el.clientWidth), narrow = w < 560, labelW = narrow ? 0 : 176, barH = 36;
+      var w = Math.max(260, el.clientWidth), narrow = w < 560, labelW = narrow ? 0 : 176, barH = 34;
       var rows = [
         { label: ['2027 season'], segs: [{ who: 'Punjab', v: 500 }, { who: 'Punjab', v: 2000 }] },
         { label: ['From 2028,', 'after the evaluation'], segs: [{ who: 'Punjab', v: 500 }, { who: 'Centre', v: 1500 }, { who: 'Delhi', v: 500 }] }
       ];
-      var col = { Punjab: 'var(--field)', Centre: 'var(--centre)', Delhi: 'var(--delhi)' };
-      var rowH = (narrow ? 22 : 0) + 22 + barH + 26, h = rows.length * rowH + 22;
+      var cls = { Punjab: 'seg-a', Centre: 'seg-b', Delhi: 'seg-c' };
+      var rowH = (narrow ? 22 : 0) + 22 + barH + 28, h = rows.length * rowH + 22;
       var g = frame(el, h).svg, x = d3.scaleLinear().domain([0, 2500]).range([labelW, w - 2]);
       rows.forEach(function (r, i) {
         var top = i * rowH, y = top + (narrow ? 22 : 0) + 22;
-        if (narrow) txt(g, 0, top + 13, r.label.join(' '), 'lab-strong');
-        else r.label.forEach(function (ln, k) { txt(g, 0, y + barH / 2 + 4 + (k - (r.label.length - 1) / 2) * 16, ln, 'lab-strong'); });
+        if (narrow) txt(g, 0, top + 13, r.label.join(' '), 't-strong');
+        else r.label.forEach(function (ln, k) { txt(g, 0, y + barH / 2 + 4 + (k - (r.label.length - 1) / 2) * 16, ln, 't-strong'); });
         [[0, 500, 'at enrolment'], [500, 2500, 'after a clean season']].forEach(function (n) {
           var a = x(n[0]) + 1, b = x(n[1]) - 3;
-          g.append('path').attr('d', 'M' + a + ',' + (y - 5) + 'V' + (y - 9) + 'H' + b + 'V' + (y - 5)).style('fill', 'none').style('stroke', 'var(--ink-3)').style('stroke-width', '1px');
+          g.append('path').attr('d', 'M' + a + ',' + (y - 5) + 'V' + (y - 9) + 'H' + b + 'V' + (y - 5)).attr('class', 'bracket');
           var t = txt(g, (a + b) / 2, y - 13, n[2], null, 'middle');
           if (t.node().getComputedTextLength() > b - a + 8) t.text(n[1] === 500 ? 'advance' : 'final');
-          var half = t.node().getComputedTextLength() / 2, cx = clamp((a + b) / 2, half + 1, w - half - 1);
-          t.attr('x', cx);                    // keep the note inside the figure
+          var half = t.node().getComputedTextLength() / 2;
+          t.attr('x', clamp((a + b) / 2, half + 1, w - half - 1));
         });
         var acc = 0;
         r.segs.forEach(function (sg) {
-          var x0 = x(acc), x1 = x(acc + sg.v) - 2, mid = (x0 + x1) / 2;
-          g.append('rect').attr('x', x0).attr('width', Math.max(0, x1 - x0)).attr('y', y).attr('height', barH).style('fill', col[sg.who]);
-          var t = txt(g, mid, y + barH / 2 + 4.5, sg.who + ' ' + inr(sg.v), null, 'middle').style('font-weight', 600).style('font-size', '13px').style('fill', '#ffffff');
-          if (t.node().getComputedTextLength() > x1 - x0 - 12) t.attr('y', y + barH + 15).style('fill', 'var(--ink)').style('font-size', '12px');
+          var x0 = x(acc), x1 = x(acc + sg.v) - 2;
+          g.append('rect').attr('x', x0).attr('width', Math.max(0, x1 - x0)).attr('y', y).attr('height', barH).attr('class', cls[sg.who]);
+          var t = txt(g, (x0 + x1) / 2, y + barH / 2 + 4.5, sg.who + ' ' + inr(sg.v), cls[sg.who] + '-t', 'middle');
+          if (t.node().getComputedTextLength() > x1 - x0 - 12) t.attr('y', y + barH + 15).attr('class', 't-strong');
           acc += sg.v;
         });
       });
@@ -894,29 +1111,26 @@
         res.innerHTML = 'At an effect of <b>' + et + '</b>, about <b>' + fmt(roundAbout(deaths(e))) + ' early deaths</b> are averted a year and ' +
           (M.enrolledLakhAcres * e / 100).toFixed(1) + ' lakh fewer acres burn. Public money comes to ' + inr(pub(e)) +
           ' crore a year, or about <b>' + inr(perDeath(e)) + ' lakh per death averted</b>.';
-        var w = Math.max(280, el.clientWidth), narrow = w < 600, gap = 44, pw = narrow ? w : (w - gap) / 2, ph = 236;
+        var w = Math.max(260, el.clientWidth), narrow = w < 600, gap = 44, pw = narrow ? w : (w - gap) / 2, ph = 236;
         var h = narrow ? ph * 2 + 36 : ph, g = frame(el, h).svg;
         var panel = function (p, title, fn, dom, fmtY, ref) {
           var m = { l: 52, r: 12, t: 34, b: 30 };
           var x = d3.scaleLinear().domain([0, 20]).range([m.l, pw - m.r]);
           var y = d3.scaleLinear().domain(dom).nice(4).range([ph - m.b, m.t]);
-          txt(p, 0, 14, title, 'lab-strong');
-          p.append('rect').attr('x', x(M.trialLow)).attr('width', x(M.trialHigh) - x(M.trialLow)).attr('y', m.t).attr('height', ph - m.b - m.t).style('fill', 'var(--ember-soft)');
-          y.ticks(4).forEach(function (t) {
-            p.append('line').attr('x1', m.l).attr('x2', pw - m.r).attr('y1', y(t)).attr('y2', y(t)).style('stroke', t ? 'var(--rule-2)' : 'var(--rule)');
-            txt(p, m.l - 8, y(t) + 4, fmtY(t), null, 'end');
-          });
+          txt(p, 0, 14, title, 't-title');
+          p.append('rect').attr('x', x(M.trialLow)).attr('width', x(M.trialHigh) - x(M.trialLow)).attr('y', m.t).attr('height', ph - m.b - m.t).attr('class', 'shade');
+          y.ticks(4).forEach(function (t) { hline(p, m.l, pw - m.r, y(t), t ? 'grid' : 'base'); txt(p, m.l - 8, y(t) + 4, fmtY(t), null, 'end'); });
           [0, 5, 10, 15, 20].forEach(function (t) { txt(p, x(t), ph - 9, t, null, 'middle'); });
-          p.append('line').attr('x1', x(M.passMark)).attr('x2', x(M.passMark)).attr('y1', m.t).attr('y2', ph - m.b).style('stroke', 'var(--ink-3)').style('stroke-dasharray', '3 3');
+          vline(p, x(M.passMark), m.t, ph - m.b, 'pass');
           if (ref) {
-            p.append('line').attr('x1', m.l).attr('x2', pw - m.r).attr('y1', y(ref)).attr('y2', y(ref)).style('stroke', 'var(--field)').style('stroke-width', '1.5px').style('stroke-dasharray', '6 4');
-            txt(p, pw - m.r, y(ref) - 7, 'value of a statistical life, Indian case', 'halo', 'end').style('fill', 'var(--field)').style('font-weight', 600);
+            hline(p, m.l, pw - m.r, y(ref), 'ref-dash');
+            txt(p, pw - m.r, y(ref) - 7, 'value of a statistical life, Indian case', 't-strong halo', 'end');
           }
           var pts = d3.range(0.5, 20.0001, 0.25).map(function (v) { return [x(v), y(Math.min(fn(v), y.domain()[1]))]; });
-          p.append('path').attr('d', d3.line()(pts)).style('fill', 'none').style('stroke', 'var(--ink)').style('stroke-width', '2px');
+          p.append('path').attr('d', d3.line()(pts)).attr('class', 'line-ink');
           var cx = x(e), cy = y(Math.min(fn(e), y.domain()[1]));
-          p.append('line').attr('x1', cx).attr('x2', cx).attr('y1', m.t).attr('y2', ph - m.b).style('stroke', 'var(--field)').style('stroke-width', '1.2px');
-          p.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 6).style('fill', 'var(--field)').style('stroke', 'var(--clear)').style('stroke-width', '2px');
+          vline(p, cx, m.t, ph - m.b, 'cur');
+          p.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 5.5).attr('class', 'dot-cur');
         };
         panel(g.append('g'), 'Early deaths averted a year', deaths, [0, deaths(20)], function (v) { return fmt(v); });
         panel(g.append('g').attr('transform', narrow ? 'translate(0,' + (ph + 36) + ')' : 'translate(' + (pw + gap) + ',0)'),
@@ -926,71 +1140,35 @@
       draw();
     },
 
-    burnt: function (el) {
-      var B = burntData; if (!B) return;
-      var yrs = Object.keys(B.seasons).sort(), cur = B.seasons[yrs[yrs.length - 1]], prev = yrs.length > 1 ? B.seasons[yrs[yrs.length - 2]] : null;
-      var prevBy = {};
-      if (prev) prev.districts.forEach(function (d) { prevBy[d.name] = d.share; });
-      var rows = cur.districts.slice().sort(function (a, b) { return b.share - a.share; });
-      var w = Math.max(280, el.clientWidth), narrow = w < 560, labelW = narrow ? 112 : 150, rowH = 21, top = narrow ? 48 : 34;
-      var h = top + rows.length * rowH + 26, g = frame(el, h).svg;
-      var maxv = d3.max(rows.map(function (d) { return Math.max(d.share, prevBy[d.name] || 0); })) || 0.01;
-      var x = d3.scaleLinear().domain([0, maxv]).nice(4).range([labelW, w - 42]);
-      x.ticks(4).forEach(function (t) {
-        g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', top - 6).attr('y2', h - 22).style('stroke', t ? 'var(--rule-2)' : 'var(--rule)');
-        txt(g, x(t), h - 6, Math.round(t * 100) + '%', null, 'middle');
-      });
-      var y0 = yrs[yrs.length - 1];
-      g.append('rect').attr('x', labelW).attr('y', 6).attr('width', 12).attr('height', 9).style('fill', 'var(--ember)');
-      txt(g, labelW + 18, 15, y0 + ', to ' + shortDate(new Date(cur.to + 'T00:00:00Z')));
-      if (prev) {
-        var lx = narrow ? labelW : labelW + 160, ly = narrow ? 30 : 15;
-        g.append('rect').attr('x', lx).attr('y', ly - 6).attr('width', 12).attr('height', 4).style('fill', 'var(--ink-3)');
-        txt(g, lx + 18, ly, yrs[yrs.length - 2] + ', whole season');
-      }
-      rows.forEach(function (d, i) {
-        var y = top + i * rowH;
-        txt(g, labelW - 8, y + 10, DNAME[d.name] || d.name, d.share >= 0 && SIX[d.name] ? 'lab-strong' : null, 'end');
-        g.append('rect').attr('x', labelW).attr('y', y + 1).attr('width', Math.max(1, x(d.share) - labelW)).attr('height', 11).style('fill', 'var(--ember)');
-        if (prevBy[d.name] != null) g.append('rect').attr('x', labelW).attr('y', y + 14).attr('width', Math.max(1, x(prevBy[d.name]) - labelW)).attr('height', 3).style('fill', 'var(--ink-3)');
-        txt(g, x(d.share) + 6, y + 10, Math.round(d.share * 100) + '%');
-      });
+    live: function (el) {
+      var live = fires.meta;
+      if (!live || !live.cumulative) return;
+      var cur = live.cumulative.current, cmp = live.cumulative.compare;
+      var pts = function (v) { return v.map(function (y, i) { return [i, y]; }); };
+      smallMultiple(el, [
+        { pts: pts(cmp.values), label: cmp.season + ': ' + fmt(cmp.values[cmp.values.length - 1]), cls: 'mute' },
+        { pts: pts(cur.values), label: cur.season + ': ' + fmt(cur.values[cur.values.length - 1]), cls: 'accent' }
+      ], fmt);
     },
 
-    live: function (el) {
-      var live = fires.meta; if (!live || !live.cumulative) return;
-      var w = Math.max(280, el.clientWidth), h = 230, m = { l: 8, r: 120, t: 14, b: 26 }, g = frame(el, h).svg;
-      var cur = live.cumulative.current, cmp = live.cumulative.compare;
-      var y = d3.scaleLinear().domain([0, d3.max([d3.max(cur.values) || 0, d3.max(cmp.values) || 0]) || 1]).nice(4).range([h - m.b, m.t]);
-      var x = d3.scaleLinear().domain([0, SEASON_DAYS - 1]).range([m.l, w - m.r]);
-      y.ticks(4).forEach(function (t) {
-        g.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(t)).attr('y2', y(t)).style('stroke', t ? 'var(--rule-2)' : 'var(--rule)');
-        if (t) txt(g, m.l, y(t) - 4, fmt(t));
-      });
-      (w < 420 ? [0, 47, 76] : [0, 16, 47, 76]).forEach(function (d) { txt(g, x(d), h - 8, shortDate(seasonDate(2001, d)), null, d ? (d === 76 ? 'end' : 'middle') : 'start'); });
-      var line = d3.line().x(function (d, i) { return x(i); }).y(function (d) { return y(d); });
-      [[cmp, 'var(--ink-3)', '4 3'], [cur, 'var(--ember)', null]].forEach(function (s) {
-        g.append('path').attr('d', line(s[0].values)).style('fill', 'none').style('stroke', s[1]).style('stroke-width', '2.2px').style('stroke-dasharray', s[2]);
-        var n = s[0].values.length - 1;
-        if (n >= 0) txt(g, x(n) + 6, y(s[0].values[n]) + 4, s[0].season + (s[0] === cmp ? ' season' : '') + ': ' + fmt(s[0].values[n]), 'lab-strong').style('fill', s[1]);
-      });
+    burnt: function (el) {
+      var pair = s2Pair();
+      if (!pair) return;
+      var cur = pair[0], prev = pair[1], pp = pctPair(cur.weekly[cur.weekly.length - 1], prev.weekly[prev.weekly.length - 1]);
+      var pts = function (r) { return [[0, 0]].concat(r.weekly.map(function (v, k) { return [Math.min(7 * k + 6, r.days - 1), v * 100]; })); };
+      smallMultiple(el, [
+        { pts: pts(prev), label: prev.season + ': ' + pp[1], cls: 'mute' },
+        { pts: pts(cur), label: cur.season + ': ' + pp[0], cls: 'accent' }
+      ], function (t) { return t + '%'; });
     }
   };
 
-  function renderLive(live) {
-    var sec = document.getElementById('live'), part = document.getElementById('live-fires');
-    if (!sec || !part || !live.cumulative) return;
-    var c = live.cumulative;
-    sec.hidden = false; part.hidden = false;
-    part.querySelector('.live-lede').textContent = 'Satellite fire detections in Punjab since 15 September ' + c.current.season + ': ' + fmt(c.current.total) +
-      '. By the same date in ' + c.compare.season + ': ' + fmt(c.compare.toDate) + '. Updated ' + (live.updated ? longDate(new Date(live.updated)) : '') + '.';
-    renderChart(part.querySelector('[data-chart="live"]'));
-  }
   function renderChart(el) {
+    if (!el) return;
     var fn = charts[el.getAttribute('data-chart')];
     if (fn) { try { fn(el); } catch (e) { if (window.console) console.error(e); } }
   }
-  function renderAll() { document.querySelectorAll('[data-chart]').forEach(renderChart); }
+  function renderAll() { document.querySelectorAll('[data-chart]').forEach(function (el) { if (!el.closest('[hidden]')) renderChart(el); }); }
   function labelTables() {
     document.querySelectorAll('table.stack').forEach(function (tb) {
       var heads = Array.prototype.map.call(tb.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
@@ -1038,7 +1216,8 @@
     if (Math.abs(window.innerWidth - lastW) > 4) { lastW = window.innerWidth; renderAll(); }
   });
   var schemeMQ = window.matchMedia('(prefers-color-scheme: dark)');
-  if (schemeMQ.addEventListener) schemeMQ.addEventListener('change', function () { root.style.removeProperty('--page'); if (mapOK) { renderMap(); drawFires(true); } renderAll(); });
+  var onScheme = function () { root.style.removeProperty('--page'); scars.bitmap = null; fireDrawn.key = ''; if (mapOK) renderMap(); renderAll(); };
+  if (schemeMQ.addEventListener) schemeMQ.addEventListener('change', onScheme);
 
   labelTables();
   if (mapOK) initStage();

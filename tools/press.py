@@ -72,7 +72,7 @@ def maps_spec():
         (4, "map-2-fires-2021", "Fires detected in Punjab, 15 September to 30 November 2021",
          f"{a['count']:,} detections by VIIRS on NOAA-20 (NASA FIRMS) over a VIIRS image of 11 November 2021. "
          "The official count recorded 71,304 farm fires that season."),
-        (6, "map-3-six-districts", "Six districts cause about 40% of the health damage from crop burning in India",
+        (7, "map-3-six-districts", "Six districts cause about 40% of the health damage from crop burning in India",
          "Barnala, Sangrur, Patiala, Moga, Ludhiana and Fatehgarh Sahib (Lan et al. 2022). Dots: fire detections from "
          f"15 September to {d} (VIIRS on NOAA-20, NASA FIRMS)."),
     ]

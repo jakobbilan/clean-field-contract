@@ -3,12 +3,13 @@
 window.CFC_DATA = {
   // Official counts of paddy-residue burning events in Punjab, 15 September to 30 November
   counts: [
+    { season: 2020, fires: 83002, ref: "pib2023" },
     { season: 2021, fires: 71304, ref: "pib2022" },
     { season: 2022, fires: 49922, ref: "pib2022" },
     { season: 2023, fires: 36663, ref: "pib2023" },
     { season: 2024, fires: 10909, ref: "air2025" },
     { season: 2025, fires: 5114, ref: "trib2025" },
-    { season: 2026, fires: 7159, partial: "to 25 Nov", ref: "nh2026" }
+    { season: 2026, fires: 7206, ref: "dd2026" }
   ],
   // Burnt area in lakh hectares (1 lakh hectares = 1,000 km2)
   burnt: [

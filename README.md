@@ -27,26 +27,29 @@ GitHub pauses scheduled workflows in public repositories after 60 days without a
 `data/status.json`, so a monthly run keeps the repository active: add the line `    - cron: "0 6 1 * *"` under
 `schedule:` in `.github/workflows/site.yml`.
 
-## Sentinel-2 burnt land (optional)
+## Sentinel-2 burn scars
 
-The page can show, each week of the season, the share of each district's cloud-free land with a burn scar on
-Sentinel-2: the way the contract would check fields, rather than the fire count. It is an experimental estimate
-(weekly median composites; burnt where BAIS2 > 0.90 and NBR < 0.20, after Naeher and Ziulu 2025). To switch it on:
+The page maps, for every season since 2020, where Punjab's land shows a burn scar on Sentinel-2 images and in which
+week it first appeared: the way the contract would check fields, rather than the fire count. It is an experimental
+estimate (weekly median composites; burnt from the first week with BAIS2 > 0.90 and NBR < 0.20, after Naeher and Ziulu
+2025), sampled every 0.0025 degrees (about 250 m). Each season becomes one image in `assets/burn/`, from which the
+pipeline computes the shares by district and by week (`data/burnt.json`, `data/figures/burnt-land-sentinel2.csv`).
+The page uses them in four places: the burn-scar step of the map story, the Sentinel-2 line in Figure 1, the right-hand
+chart of "This season, measured two ways" and two sentences generated from the numbers. Until the first run, these
+parts stay hidden.
+
+Set up once:
 
 1. Register for free at https://dataspace.copernicus.eu.
 2. Open the Sentinel Hub dashboard at https://shapps.dataspace.copernicus.eu/dashboard/, go to User settings and
    create an OAuth client. Copy the client ID and the secret (the secret is shown only once).
-3. In the repository, add two secrets under Settings, Secrets and variables, Actions: `CDSE_CLIENT_ID` and
-   `CDSE_CLIENT_SECRET`.
-4. In `.github/workflows/site.yml`, add two lines under `env:` of the step "Build data", next to `FIRMS_MAP_KEY`:
-   ```
-             CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
-             CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
-   ```
+3. Add two repository secrets under Settings, Secrets and variables, Actions: `CDSE_CLIENT_ID` and
+   `CDSE_CLIENT_SECRET`. The workflow already passes them to the build.
 
-Each run requests 22 district statistics for the running season once a week, and the previous season once. By our
-estimate that uses about 1,000 to 2,000 processing units a run, against a free quota of 10,000 a month; the
-dashboard shows the actual use. Without the secrets the step is skipped and the chart stays hidden.
+The free tier allows 10,000 processing units a month and 300 a minute. Each season is requested as 16 tiles, paced
+below 240 units a minute, and the log prints the units each season used. A run computes at most two seasons: the
+running season first, then 2021, 2020 and the rest, so the series fills in over four runs. While a season runs it is
+recomputed once a week. If the monthly allowance runs out, the pipeline stops and carries on the next month.
 
 ## Media pack
 
@@ -66,7 +69,7 @@ The sources of the cards and the summary are in `press/source/`.
 | --- | --- |
 | Fire detections on the map and the "This season" chart | Daily, 15 September to 20 December (NASA FIRMS) |
 | 30 m field image | Each season, once a clear date exists; chosen automatically |
-| Sentinel-2 burnt land by district | Weekly, 15 September to 30 November, once the CDSE secrets are set |
+| Sentinel-2 burn scars by season, week and district | Running season weekly, 15 September to 30 November; earlier seasons once, two per run |
 | Satellite overview images, wind field | Once; again only with "Download everything again" |
 | Official counts, fines and police cases quoted in the text | By hand, from the sources cited |
 
@@ -76,19 +79,23 @@ To look at it locally: `python3 -m http.server 8000`, then open http://localhost
 
 | Part | What it does |
 | --- | --- |
-| Map story | Scrolls from South Asia to Punjab, the six districts that cause about 40% of India’s crop-smoke deaths, and a single field. Fire detections play forward day by day as you scroll. |
-| Wind | Evenly spaced, moving streamlines of the season-mean wind 50 m above ground (NASA POWER, MERRA-2, 15 October to 30 November 2016–2025). Until the data are downloaded, the lines show the prevailing north-westerly flow and are labelled as schematic. |
+| Map story | Scrolls from South Asia to Punjab, the six districts that cause about 40% of India’s crop-smoke deaths, and a single field. Fire detections play forward day by day as you scroll. On upright phones the map holds the top of the screen and the text runs below it. |
+| Burn scars | A map-story step showing every 250 m sample of Punjab with a burn scar on Sentinel-2 this season, with the season’s fire detections on top |
+| Wind | Evenly spaced, moving streamlines of the season-mean wind 50 m above ground (NASA POWER, MERRA-2, 15 October to 30 November 2016–2025), drawn on their own canvas. Until the data are downloaded, the lines show the prevailing north-westerly flow and are labelled as schematic. |
 | Imagery | Blue Marble Next Generation for the two overview steps, VIIRS (11 November 2021) for the smoke steps, VIIRS for the Punjab steps with fire dots on top, and a 30 m HLS image of burn scars for the field step. Each scene is larger than any view, so the image always fills the map. |
-| Figures 1 to 4 | Counted fires against mapped burnt area; the timing of burning against satellite passes; the price of clearing a field without fire; the results of the Punjab trial |
-| Figure 5 | Calculator: what a farmer with a given number of acres would receive |
-| Figure 7 | Explorer: acres no longer burnt, deaths averted and public money at any assumed effect |
-| Figure 8 | Delivery calendar from notification to the first final payments |
+| Figure 1 | Official fire counts since 2020 against mapped burnt area: our Sentinel-2 series, the Punjab Remote Sensing Centre and iFOREST |
+| This season | Fire detections and land with a burn scar, this season against the last |
+| Figures 2 to 5 | The timing of burning against satellite passes; the price of clearing a field without fire; what has been tried; the results of the Punjab trial |
+| Figure 6 | Calculator: what a farmer with a given number of acres would receive |
+| Figure 7 | Who pays for each enrolled acre, in 2027 and from 2028 |
+| Figure 8 | Explorer: acres no longer burnt, deaths averted and public money at any assumed effect |
+| Figure 9 | From notification to statewide payments, with targets and fallbacks |
 | Sharing | WhatsApp and e-mail links, copy link, and a print layout that turns the page into a printable brief |
 
 ## Verification
 
 `data/claims-register.csv` lists every number and finding on the page with its source, the page or table it
-comes from, the type of evidence and when it was checked (26 November 2026). Figure 3 and the baler figure are
+comes from, the type of evidence and when it was checked (26 November to 1 December 2026). Figure 3 and the baler figure are
 recomputed from the CEEW survey microdata; the cost figures are taken from the group’s cost-benefit note.
 
 ## Layout
@@ -101,10 +108,11 @@ recomputed from the CEEW survey microdata; the cost figures are taken from the g
 | `js/data.js` | Every number behind the figures, each with its source key |
 | `js/geo.js` | District and state boundaries, coast and rivers (TopoJSON) |
 | `js/india.js` | India’s national boundary and state lines (GeoJSON, simplified) |
-| `data/figures/` | CSV files behind Figures 1, 3 and 5 |
+| `data/figures/` | CSV files behind Figures 1, 3 and 5, and the Sentinel-2 estimate by season and district (written by the pipeline) |
 | `data/claims-register.csv` | Source, locator and check date for every claim on the page |
-| `data/*.json` | Written by the pipeline: `assets.json`, `wind.json`, `live.json`, `fires-<season>.json` |
-| `assets/` | Satellite images and the photograph, downloaded by the pipeline |
+| `data/*.json` | Written by the pipeline: `assets.json`, `windfield.json`, `live.json`, `fires-<season>.json`, `burnt.json` |
+| `assets/` | Satellite images and the photograph, downloaded by the pipeline; `assets/burn/` holds one burn-scar image per season |
+| `icon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The page icon: a grid of plots, one flagged |
 | `pipeline/` | Python, standard library only, with offline tests |
 | `tools/refs.py` | Numbers citations by first appearance and orders the reference list; fails on a missing entry |
 | `tools/figures.mjs` | Rewrites the CSV files from `js/data.js` |
