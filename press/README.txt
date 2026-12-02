@@ -1,6 +1,6 @@
 The Clean Field Contract: media pack
 
-A proposal to pay Punjab's farmers for paddy fields left unburnt. Policy brief, November 2026, by Elchin Abbasov,
+A proposal to pay Punjab's farmers for paddy fields left unburnt. Policy brief, December 2026, by Elchin Abbasov,
 Jakob Bilan, Timeo Goncalves, Narmin Isgandarli, Jack King, Ann Mary Philip and Cosimo Zatti, School of Public
 Policy, London School of Economics and Political Science. Full brief, sources and data:
 https://jakobbilan.github.io/clean-field-contract/
@@ -21,6 +21,6 @@ Reuse
 
 Suggested citation
   Abbasov, E., Bilan, J., Goncalves, T., Isgandarli, N., King, J., Philip, A. M. and Zatti, C. (2026). The Clean
-  Field Contract: a proposal to pay Punjab's farmers for paddy fields left unburnt. Policy brief, November 2026.
+  Field Contract: a proposal to pay Punjab's farmers for paddy fields left unburnt. Policy brief, December 2026.
 
 The views are the authors' own and not those of LSE or of any government.

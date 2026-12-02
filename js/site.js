@@ -87,10 +87,10 @@
     { view: 'plain', sat: ['viirs'], layers: ['land', 'indiaFill', 'rivers', 'punjabFill', 'punjabLine'].concat(WIDE_LINES), labels: 'plain' },
     { view: 'punjab', sat: ['detail', 'modis'], dim: true, layers: PB_LAYERS, labels: 'punjab', fires: 'A', scrub: true, grat: 1 },
     { view: 'punjab', sat: ['detail', 'modis'], dim: true, layers: PB_LAYERS, labels: 'punjab', fires: 'B', scrub: true, grat: 1 },
+    { view: 'punjab', sat: ['detail', 'modis'], dim: true, layers: PB_LAYERS, labels: 'punjab', fires: 'B', scars: true, grat: 1 },
     { view: 'six', sat: ['detail', 'modis'], dim: true, layers: ['land', 'indiaFill', 'pbBase', 'six', 'states', 'districts', 'sixLine', 'punjabLine', 'indiaLine'], labels: 'six', fires: 'B', grat: 0.5, inset: true },
     { view: 'field', sat: ['hls'], layers: ['land', 'pbBase', 'districts'], labels: 'none', fires: 'B', grat: 0.1, focus: true, inset: true },
-    { view: 'field', sat: ['hls'], layers: ['land', 'pbBase', 'districts'], labels: 'none', fires: 'B', grat: 0.1, focus: true, inset: true, photo: true },
-    { view: 'punjab', sat: ['detail', 'modis'], dim: true, layers: PB_LAYERS, labels: 'punjab', fires: 'B', scars: true, grat: 1 }
+    { view: 'field', sat: ['hls'], layers: ['land', 'pbBase', 'districts'], labels: 'none', fires: 'B', grat: 0.1, focus: true, inset: true, photo: true }
   ];
   var LAYER_DEFS = [
     ['land', F.land, 'base', 'm-land'],
@@ -228,7 +228,7 @@
     if (flight) { flight.stop(); flight = null; }      // a new target continues from where the last flight is, without a redraw
     if (reduceMotion || !cam || (!flying && sameView(cam.v, v))) { flying = false; applyView(v); return; }
     var i = d3.interpolateZoom(cam.v, v), small = smallMQ.matches;
-    var ms = clamp(i.duration * (small ? 0.7 : 0.85), small ? 550 : 700, small ? 1200 : 1900);
+    var ms = clamp(i.duration * (small ? 0.6 : 0.7), small ? 500 : 600, small ? 1000 : 1400);
     flying = true;
     flight = d3.timer(function (el) {
       var t = Math.min(1, el / ms), vv = i(d3.easeCubicInOut(t)), k = W / vv[2];
@@ -537,12 +537,12 @@
     var pts = set.pts, k = cam.k, tx = cam.tx, ty = cam.ty, i0 = set.dayStart[from + 1], i1 = set.dayStart[Math.min(dmax, SEASON_DAYS - 1) + 1];
     var dense = pts.length > 30000 ? 0.62 : pts.length > 8000 ? 0.8 : 1, r = clamp(k / 300, 1.2, 4.5) * dense, i, p, x, y;
     if (onScars) {                             // small dots with a thin halo, so the scars stay the main picture
-      r = clamp(k / 420, 0.9, 1.6);
+      r = clamp(k / 380, 0.45, 1.4);
       ctx.fillStyle = onSat ? 'rgba(10, 13, 15, 0.75)' : tok('--clear'); ctx.beginPath();
       for (i = i0; i < i1; i++) {
         p = pts[i]; x = tx + k * p.wx; y = ty + k * p.wy;
         if (x < -5 || y < -5 || x > W + 5 || y > H + 5) continue;
-        ctx.moveTo(x + r + 0.9, y); ctx.arc(x, y, r + 0.9, 0, 6.2832);
+        ctx.moveTo(x + r + 0.5, y); ctx.arc(x, y, r + 0.5, 0, 6.2832);
       }
       ctx.fill();
     }
@@ -657,33 +657,37 @@
     flyTo(viewFor(i));
     updateScrub();
   }
-  function updateScrub() {
+  var stepInfo = stepEls.map(function (el) { return { el: el, panel: el.querySelector('.panel') || el, i: +el.getAttribute('data-step') }; });
+  function readingLine() { return window.innerHeight * (splitMQ.matches ? 0.8 : 0.62); }
+  function pickStep() {                       // the step whose text last crossed the reading line
+    if (!mapOK) return;
+    var line = readingLine(), best = null;
+    for (var k = 0; k < stepInfo.length; k++) {
+      var st = stepInfo[k];
+      if (st.el.offsetParent === null) continue;          // a step waiting for its data
+      if (st.panel.getBoundingClientRect().top <= line) best = st; else break;
+    }
+    best = best || stepInfo[0];
+    if (best.i !== active) setStep(best.i);
+  }
+  function updateScrub() {                    // the season plays forward while its text moves from the reading line to the top
     if (active < 0) return;
     var s = STEPS[active];
     if (s.scrub && fireState.key) {
-      var el = stepEls[active], r = el.getBoundingClientRect(), vh = window.innerHeight, prog;
-      if (splitMQ.matches) prog = clamp((vh * 0.8 - r.top) / (r.height * 0.85), 0, 1);
-      else prog = clamp((vh * 0.62 - r.top) / (r.height * 0.8), 0, 1);
+      var st = stepInfo.filter(function (x) { return x.i === active; })[0];
+      var prog = clamp((readingLine() - st.panel.getBoundingClientRect().top) / (window.innerHeight * 0.45), 0, 1);
       fireState.dayMax = reduceMotion ? SEASON_DAYS - 1 : Math.round(prog * (SEASON_DAYS - 1));
       drawFires();
     }
     updateHud();
   }
   function refreshStep() { if (active >= 0) { var i = active; active = -1; setStep(i); } }
-  var observer = null;
-  function observeSteps() {                   // a step starts when its text reaches the reading band
-    if (observer) observer.disconnect();
-    observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) setStep(+e.target.getAttribute('data-step')); });
-    }, { rootMargin: splitMQ.matches ? '-58% 0px -24% 0px' : '-50% 0px -49% 0px', threshold: 0 });
-    stepEls.forEach(function (st) { observer.observe(st); });
-  }
   function initStage() {
     buildStage();
     setWind(schematicField(), false);
     setStep(0);
-    observeSteps();
-    var relayout = function () { observeSteps(); resizeStage(true); };
+    pickStep();
+    var relayout = function () { resizeStage(true); pickStep(); };
     if (splitMQ.addEventListener) splitMQ.addEventListener('change', relayout);
     else if (splitMQ.addListener) splitMQ.addListener(relayout);
   }
@@ -753,16 +757,18 @@
     }
     return s;
   }
-  function trendSentence(list) {
+  function trendSentence(list) {           // three-season averages at each end, so that no single season decides the comparison
     var fin = list.filter(function (r) { return r.final && countFor(r.season); });
     for (var i = 1; i < fin.length; i++) if (fin[i].season !== fin[i - 1].season + 1) return '';   // only an unbroken series
-    if (fin.length < 4) return '';
-    var a = fin[0], b = fin[fin.length - 1], d = (b.km2 - a.km2) / a.km2;
-    var cd = Math.round((1 - countFor(b.season) / countFor(a.season)) * 100);
-    var change = Math.abs(d) < 0.05 ? 'little changed' : (d < 0 ? 'a fall of ' : 'a rise of ') + Math.round(Math.abs(d) * 100) + '%';
-    return 'Our own estimate, made from Sentinel-2 images in the same way for every season since ' + a.season + ', puts the land with a burn scar at ' +
-      lakh(a.km2) + ' lakh hectares in ' + a.season + ' and ' + lakh(b.km2) + ' lakh hectares in ' + b.season + ', ' + change +
-      ', while the official count fell by ' + cd + '% (Figure 1).';
+    if (fin.length < 6) return '';
+    var a = fin.slice(0, 3), b = fin.slice(-3);
+    var ka = d3.mean(a, function (r) { return r.km2; }), kb = d3.mean(b, function (r) { return r.km2; });
+    var ca = d3.mean(a, function (r) { return countFor(r.season); }), cb = d3.mean(b, function (r) { return countFor(r.season); });
+    var d = (kb - ka) / ka, span = function (xs) { return xs[0].season + '\u2013' + xs[2].season; };
+    var change = Math.abs(d) < 0.03 ? 'about the same' : Math.round(Math.abs(d) * 100) + '% ' + (d < 0 ? 'less' : 'more');
+    return 'Our own estimate, made from Sentinel-2 images in the same way for every season since ' + a[0].season + ', averages ' +
+      lakh(ka) + ' lakh hectares of land with a burn scar a year in ' + span(a) + ' and ' + lakh(kb) + ' lakh hectares in ' + span(b) +
+      ', ' + change + ', while the official count fell by ' + Math.round((1 - cb / ca) * 100) + '% between the same periods (Figure 1).';
   }
   function loadBurnt() {
     return getJSON('data/burnt.json').then(function (b) {
@@ -779,6 +785,7 @@
           put('scarsLine', scarsSentence(cur));
           root.classList.add('scars-ready');
           refreshStep();
+          pickStep();
         };
         img.src = smallMQ.matches && cur.raster.file_m ? cur.raster.file_m : cur.raster.file;
       }
@@ -929,6 +936,7 @@
       hline(A, 0, pw, ya(0), 'base');
       seasons.forEach(function (s) { txt(A, xc(s), ph - 6, s, null, 'middle'); });
       txt(B, 0, 13, 'Burnt area, lakh hectares', 't-title');
+      var xcb = function (s) { return 24 + xc(s) * (pw - 24) / pw; };
       var items = [];
       if (s2.length) items.push({ kind: 's2', label: 'Sentinel-2, our estimate' });
       items.push({ kind: 'prsc', label: 'Punjab Remote Sensing Centre' }, { kind: 'iforest', label: 'iFOREST' });
@@ -936,16 +944,20 @@
       var yb = d3.scaleLinear().domain([0, 35]).range([bot, ly + 24]);
       [10, 20, 30].forEach(function (t) { hline(B, 0, pw, yb(t), 'grid'); txt(B, 0, yb(t) - 4, t); });
       hline(B, 0, pw, yb(0), 'base');
-      seasons.forEach(function (s) { txt(B, xc(s), ph - 6, s, null, 'middle'); });
-      D.burnt.forEach(function (b) { marker(B, b.method === 'PRSC' ? 'prsc' : 'iforest', xc(b.season), yb(b.lakhHa)); });
+      seasons.forEach(function (s) { txt(B, xcb(s), ph - 6, s, null, 'middle'); });
+      ['PRSC', 'iFOREST'].forEach(function (mth) {
+        var ps = D.burnt.filter(function (b) { return b.method === mth; });
+        B.append('path').attr('d', d3.line().x(function (b) { return xcb(b.season); }).y(function (b) { return yb(b.lakhHa); })(ps)).attr('class', 'line-ext');
+      });
+      D.burnt.forEach(function (b) { marker(B, b.method === 'PRSC' ? 'prsc' : 'iforest', xcb(b.season), yb(b.lakhHa)); });
       if (s2.length) {
         var pts = s2.map(function (r) { return { s: r.season, v: r.km2 / 1000, open: !r.final }; }), runs = [], run = [];
         pts.forEach(function (p, i) { if (i && p.s !== pts[i - 1].s + 1) { runs.push(run); run = []; } run.push(p); });
         runs.push(run);
-        var line = d3.line().x(function (p) { return xc(p.s); }).y(function (p) { return yb(p.v); });
+        var line = d3.line().x(function (p) { return xcb(p.s); }).y(function (p) { return yb(p.v); });
         runs.forEach(function (r) { if (r.length > 1) B.append('path').attr('d', line(r)).attr('class', 'line-accent'); });
-        pts.forEach(function (p) { B.append('circle').attr('cx', xc(p.s)).attr('cy', yb(p.v)).attr('r', 3.6).attr('class', p.open ? 'dot-accent-open' : 'dot-accent'); });
-        (pts.length > 1 ? [pts[0], pts[pts.length - 1]] : pts).forEach(function (p) { txt(B, xc(p.s), yb(p.v) + 18, p.v.toFixed(1), 't-accent halo', 'middle'); });
+        pts.forEach(function (p) { B.append('circle').attr('cx', xcb(p.s)).attr('cy', yb(p.v)).attr('r', 3.6).attr('class', p.open ? 'dot-accent-open' : 'dot-accent'); });
+        (pts.length > 1 ? [pts[0], pts[pts.length - 1]] : pts).forEach(function (p) { txt(B, xcb(p.s), yb(p.v) - 10, p.v.toFixed(1), 't-accent halo', 'middle'); });
       }
     },
 
@@ -956,7 +968,7 @@
       var bRow = function (i) { return bTitle + 24 + i * rowGap + (narrow ? 16 : 0); };
       var h = bRow(K.shares.length - 1) + 26, g = frame(el, h).svg;
       txt(g, 0, 14, 'When large fires burn', 't-title');
-      g.append('rect').attr('x', x(15)).attr('width', x(21) - x(15)).attr('y', shadeTop).attr('height', axisY - shadeTop).attr('class', 'shade-fire');
+      g.append('rect').attr('x', x(15)).attr('width', x(21) - x(15)).attr('y', shadeTop).attr('height', axisY - shadeTop).attr('class', 'band');
       txt(g, x(21) - 6, shadeTop + 16, narrow ? 'after 15:00' : 'after 15:00: no counting satellite overhead', null, 'end');
       K.passes.forEach(function (p) {
         vline(g, x(p.t), shadeTop - 6, axisY, 'pass');
@@ -993,7 +1005,7 @@
       var x = d3.scaleLinear().domain([0, 3000]).range([m.l, w - m.r]);
       [0, 1000, 2000, 3000].forEach(function (t) { vline(g, x(t), top - 6, h - 24, t ? 'grid' : 'base'); txt(g, x(t), h - 8, inr(t), null, 'middle'); });
       vline(g, x(2500), top - 12, h - 24, 'ref');
-      txt(g, x(2500), top - 18, 'Contract: \u20b92,500 an acre', 't-blue', 'middle');
+      txt(g, x(2500), top - 18, 'Contract: \u20b92,500 an acre', 't-deep', 'middle');
       D.costs.forEach(function (c, i) {
         var y = top + i * rowH + rowH / 2 + (narrow ? 8 : 0), lx = x(Math.max(c.p75, 2500)) + 8;
         if (narrow) txt(g, m.l, y - 15, c.route + ', ' + c.detail, 't-strong');
@@ -1006,7 +1018,7 @@
     },
 
     trial: function (el) {
-      var w = Math.max(260, el.clientWidth), narrow = w < 560, m = { l: narrow ? 8 : 184, r: 16 }, rowH = 30, groupGap = 30, top = 22;
+      var w = Math.max(260, el.clientWidth), narrow = w < 560, m = { l: narrow ? 14 : 184, r: 16 }, rowH = 30, groupGap = 30, top = 22;
       var rows = D.trial, h = top + rows.length * rowH + 2 * groupGap + 40, g = frame(el, h).svg;
       var x = d3.scaleLinear().domain([-10, 22]).range([m.l, w - m.r]);
       var y = 0, last = null, titles = [];
@@ -1020,7 +1032,7 @@
       });
       titles.forEach(function (p) { txt(g, narrow ? m.l : 0, p.y + 12, p.title, 't-title'); });
       rows.forEach(function (r) {
-        var lo = r.est - 1.96 * r.se, hi = r.est + 1.96 * r.se, adv = r.arm.indexOf('up front') >= 0, k = adv ? 'blue' : 'mute';
+        var lo = r.est - 1.96 * r.se, hi = r.est + 1.96 * r.se, adv = r.arm.indexOf('up front') >= 0, k = adv ? 'accent' : 'mute';
         if (!narrow) txt(g, 0, r._y + 4, r.arm, adv ? 't-ink' : null);
         hline(g, x(lo), x(hi), r._y, 'ci-' + k);
         g.append('circle').attr('cx', x(r.est)).attr('cy', r._y).attr('r', 5).attr('class', 'dot-' + k);
@@ -1028,7 +1040,7 @@
         var tx = x(hi) + 8, anchor = 'start';
         if (tx > w - 150) { tx = x(lo) - 8; anchor = 'end'; }
         if (narrow) { tx = m.l; anchor = 'start'; }
-        txt(g, tx, narrow ? r._y - 9 : r._y + 4, lab, adv ? 't-blue' : null, anchor);
+        txt(g, tx, narrow ? r._y - 9 : r._y + 4, lab, adv ? 't-accent' : null, anchor);
       });
     },
 
@@ -1045,8 +1057,8 @@
           '<div><div class="k">In total</div><div class="v">' + inr(adv + fin) + '</div></div>';
         var f = frame(el, 44), g = f.svg, x = d3.scaleLinear().domain([0, 43750]).range([0, f.w]);
         g.append('rect').attr('x', 0).attr('width', f.w).attr('y', 8).attr('height', 14).attr('class', 'shade');
-        g.append('rect').attr('x', 0).attr('width', x(adv)).attr('y', 8).attr('height', 14).attr('class', 'fill-blue-2');
-        g.append('rect').attr('x', x(adv)).attr('width', x(adv + fin) - x(adv)).attr('y', 8).attr('height', 14).attr('class', 'fill-blue');
+        g.append('rect').attr('x', 0).attr('width', x(adv)).attr('y', 8).attr('height', 14).attr('class', 'fill-mid');
+        g.append('rect').attr('x', x(adv)).attr('width', x(adv + fin) - x(adv)).attr('y', 8).attr('height', 14).attr('class', 'fill-deep');
         txt(g, f.w, 40, 'most a farmer can receive: \u20b943,750', null, 'end');
       };
       if (!input._wired) { input.addEventListener('input', draw); input._wired = true; }
@@ -1079,7 +1091,8 @@
           var x0 = x(acc), x1 = x(acc + sg.v) - 2;
           g.append('rect').attr('x', x0).attr('width', Math.max(0, x1 - x0)).attr('y', y).attr('height', barH).attr('class', cls[sg.who]);
           var t = txt(g, (x0 + x1) / 2, y + barH / 2 + 4.5, sg.who + ' ' + inr(sg.v), cls[sg.who] + '-t', 'middle');
-          if (t.node().getComputedTextLength() > x1 - x0 - 12) t.attr('y', y + barH + 15).attr('class', 't-strong');
+          var tw = t.node().getComputedTextLength();
+          if (tw > x1 - x0 - 12) t.attr('y', y + barH + 15).attr('class', 't-strong').attr('x', clamp((x0 + x1) / 2, tw / 2 + 1, w - tw / 2 - 1));
           acc += sg.v;
         });
       });
@@ -1112,23 +1125,24 @@
         res.innerHTML = 'At an effect of <b>' + et + '</b>, about <b>' + fmt(roundAbout(deaths(e))) + ' early deaths</b> are averted a year and ' +
           (M.enrolledLakhAcres * e / 100).toFixed(1) + ' lakh fewer acres burn. Public money comes to ' + inr(pub(e)) +
           ' crore a year, or about <b>' + inr(perDeath(e)) + ' lakh per death averted</b>.';
-        var w = Math.max(260, el.clientWidth), narrow = w < 600, gap = 44, pw = narrow ? w : (w - gap) / 2, ph = 236;
+        var w = Math.max(260, el.clientWidth), narrow = w < 600, gap = 44, pw = narrow ? w : (w - gap) / 2, ph = 252;
         var h = narrow ? ph * 2 + 36 : ph, g = frame(el, h).svg;
         var panel = function (p, title, fn, dom, fmtY, ref) {
-          var m = { l: 52, r: 12, t: 34, b: 30 };
+          var m = { l: 52, r: 12, t: 34, b: 46 };
           var x = d3.scaleLinear().domain([0, 20]).range([m.l, pw - m.r]);
           var y = d3.scaleLinear().domain(dom).nice(4).range([ph - m.b, m.t]);
           txt(p, 0, 14, title, 't-title');
-          p.append('rect').attr('x', x(M.trialLow)).attr('width', x(M.trialHigh) - x(M.trialLow)).attr('y', m.t).attr('height', ph - m.b - m.t).attr('class', 'shade-blue');
+          p.append('rect').attr('x', x(M.trialLow)).attr('width', x(M.trialHigh) - x(M.trialLow)).attr('y', m.t).attr('height', ph - m.b - m.t).attr('class', 'band');
           y.ticks(4).forEach(function (t) { hline(p, m.l, pw - m.r, y(t), t ? 'grid' : 'base'); txt(p, m.l - 8, y(t) + 4, fmtY(t), null, 'end'); });
-          [0, 5, 10, 15, 20].forEach(function (t) { txt(p, x(t), ph - 9, t, null, 'middle'); });
+          [0, 5, 10, 15, 20].forEach(function (t) { txt(p, x(t), ph - m.b + 17, t, null, 'middle'); });
+          txt(p, pw - m.r, ph - 4, 'effect on burning, percentage points', null, 'end');
           vline(p, x(M.passMark), m.t, ph - m.b, 'pass');
           if (ref) {
             hline(p, m.l, pw - m.r, y(ref), 'ref-dash');
             txt(p, pw - m.r, y(ref) - 7, 'value of a statistical life, Indian case', 't-strong halo', 'end');
           }
           var pts = d3.range(0.5, 20.0001, 0.25).map(function (v) { return [x(v), y(Math.min(fn(v), y.domain()[1]))]; });
-          p.append('path').attr('d', d3.line()(pts)).attr('class', 'line-blue');
+          p.append('path').attr('d', d3.line()(pts)).attr('class', 'line-accent');
           var cx = x(e), cy = y(Math.min(fn(e), y.domain()[1]));
           vline(p, cx, m.t, ph - m.b, 'cur');
           p.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 5.5).attr('class', 'dot-cur');
@@ -1209,7 +1223,7 @@
   window.addEventListener('scroll', function () {
     if (ticking) return;
     ticking = true;
-    window.requestAnimationFrame(function () { ticking = false; updateScrub(); });
+    window.requestAnimationFrame(function () { ticking = false; pickStep(); updateScrub(); });
   }, { passive: true });
   var lastW = window.innerWidth;
   window.addEventListener('resize', function () {

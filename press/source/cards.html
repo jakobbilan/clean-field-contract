@@ -14,7 +14,7 @@
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-ext-400-normal.woff2") format("woff2"); font-weight: 400 500; unicode-range: U+20B9; }
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-ext-600-normal.woff2") format("woff2"); font-weight: 600; unicode-range: U+20B9; }
 :root { --ink: #1d2327; --ink-2: #48535a; --ink-3: #5b666c; --rule: #d4dada; --ember: #c8501f; --ember-soft: rgba(200, 80, 31, 0.13);
-  --field: #2e6a96; --centre: #5f8fb6; --delhi: #9fc0da; --land: #e9eceb; --land-line: #9aa5a5; }
+  --field: #8f2e12; --centre: #e07a4c; --delhi: #f3c6ad; --land: #e9eceb; --land-line: #9aa5a5; }
 * { box-sizing: border-box; margin: 0; }
 body { background: #8a9396; }
 #card { position: relative; background: #ffffff; color: var(--ink); overflow: hidden; }
@@ -48,7 +48,7 @@ svg .white { fill: #ffffff; font-weight: 600; }
 </style>
 </head>
 <body>
-<div id="card"><div class="text"><p class="statement"></p><p class="support"></p></div><div class="visual"></div><div class="foot"><p class="src"></p><p class="brief">The Clean Field Contract, policy brief, November 2026. jakobbilan.github.io/clean-field-contract</p></div></div>
+<div id="card"><div class="text"><p class="statement"></p><p class="support"></p></div><div class="visual"></div><div class="foot"><p class="src"></p><p class="brief">The Clean Field Contract, policy brief, December 2026. jakobbilan.github.io/clean-field-contract</p></div></div>
 <script src="../../vendor/d3-7.9.0.min.js"></script>
 <script src="../../vendor/topojson-client-3.1.0.min.js"></script>
 <script src="../../js/geo.js"></script>
@@ -61,7 +61,7 @@ svg .white { fill: #ffffff; font-weight: 600; }
   var W = og ? 470 : wide ? 640 : 920, H = og ? 514 : 560, C = Math.cos(30 * Math.PI / 180);
   var CARDS = {
     0: { s: 'The Clean Field Contract', t: 'A proposal to pay Punjab’s farmers for paddy fields left unburnt',
-         src: 'Policy brief, November 2026. School of Public Policy, London School of Economics and Political Science.', v: mapIndia },
+         src: 'Policy brief, December 2026. School of Public Policy, London School of Economics and Political Science.', v: mapIndia },
     1: { s: 'Crop fires in Punjab cause 64% of India’s exposure to crop-fire smoke.',
          t: 'Across India, that smoke was linked to between 44,000 and 98,000 early deaths a year in 2003–2019.',
          src: 'Source: Lan et al. (2022), Nature Communications 13, 6537.', v: mapIndia },

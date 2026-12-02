@@ -47,15 +47,15 @@ Set up once:
    `CDSE_CLIENT_SECRET`. The workflow already passes them to the build.
 
 The free tier allows 10,000 processing units a month and 300 a minute. Each season is requested as 16 tiles, paced
-below 240 units a minute, and the log prints the units each season used. A run computes at most two seasons: the
+below 240 units a minute, and the log prints the units each season used (310 to 420 a season in the runs of 1 December 2026). A run computes at most two seasons: the
 running season first, then 2021, 2020 and the rest, so the series fills in over four runs. While a season runs it is
 recomputed once a week. If the monthly allowance runs out, the pipeline stops and carries on the next month.
 
 ## Media pack
 
 `press/` holds the media materials listed at the bottom of the page: a one-page summary (PDF), six key messages as
-landscape and portrait images, the brief's figures, three maps, thumbnails, and one ZIP with everything and the data.
-They are static files made from the data of 29 November 2026; `press/social-card.png` is the preview image that link previews show (set in the page's `og:image` tag). To remake them after the data or the text change, run
+landscape and portrait images, the brief's figures, four maps, thumbnails, and one ZIP with everything and the data.
+They are static files made from the data of 1 December 2026; `press/social-card.png` is the preview image that link previews show (set in the page's `og:image` tag). To remake them after the data or the text change, run
 on a copy of the repository with its data:
 
     pip install playwright pillow && python -m playwright install chromium

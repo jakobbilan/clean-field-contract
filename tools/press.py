@@ -65,7 +65,7 @@ def maps_spec():
     a = json.loads((ROOT / "data" / "fires-2021.json").read_text())
     through = b.get("through", "2026-11-30")
     d = f"{int(through[8:10])} {['January','February','March','April','May','June','July','August','September','October','November','December'][int(through[5:7]) - 1]} {through[:4]}"
-    return [
+    spec = [
         (2, "map-1-smoke-and-wind", "Smoke from Punjab’s fields drifts towards Delhi",
          "Satellite image of 11 November 2021, VIIRS on Suomi NPP (NASA). Lines: average wind 50 m above the ground, "
          "15 October to 30 November 2016–2025 (NASA POWER, MERRA-2)."),
@@ -76,6 +76,13 @@ def maps_spec():
          "Barnala, Sangrur, Patiala, Moga, Ludhiana and Fatehgarh Sahib (Lan et al. 2022). Dots: fire detections from "
          f"15 September to {d} (VIIRS on NOAA-20, NASA FIRMS)."),
     ]
+    burnt = json.loads((ROOT / "data" / "burnt.json").read_text()) if (ROOT / "data" / "burnt.json").exists() else {}
+    rec = (burnt.get("seasons") or {}).get(str(b.get("season"))) if burnt.get("version") == 2 else None
+    if rec and rec.get("raster"):
+        spec.append((6, "map-4-burn-scars", f"Burn scars across Punjab, 15 September to {d}",
+                     f"Pale: land with a burn scar in at least one week ({100 * rec['share']:.0f}% of the land), from our classification "
+                     f"of Copernicus Sentinel-2 images, sampled every 250 m. Dots: {b['count']:,} fire detections (VIIRS on NOAA-20, NASA FIRMS)."))
+    return spec
 
 
 async def main():
@@ -131,7 +138,7 @@ async def main():
         for step, name, title, subtitle in maps_spec():
             await page.evaluate("""([t, s, c]) => { const d = document.querySelector('.press-cap');
               d.querySelector('.t').textContent = t; d.querySelector('.s').textContent = s; d.querySelector('.c').textContent = c; }""",
-                                [title, subtitle, "The Clean Field Contract, policy brief, November 2026. jakobbilan.github.io/clean-field-contract"])
+                                [title, subtitle, "The Clean Field Contract, policy brief, December 2026. jakobbilan.github.io/clean-field-contract"])
             await page.evaluate(f"document.querySelector('.step[data-step=\"{step}\"]').scrollIntoView({{block: 'center'}})")
             await page.wait_for_timeout(2600)
             path = OUT / "maps" / f"{name}.jpg"          # photographs compress far better as JPEG
@@ -185,7 +192,7 @@ async def main():
 def write_readme():
     (OUT / "README.txt").write_text("""The Clean Field Contract: media pack
 
-A proposal to pay Punjab's farmers for paddy fields left unburnt. Policy brief, November 2026, by Elchin Abbasov,
+A proposal to pay Punjab's farmers for paddy fields left unburnt. Policy brief, December 2026, by Elchin Abbasov,
 Jakob Bilan, Timeo Goncalves, Narmin Isgandarli, Jack King, Ann Mary Philip and Cosimo Zatti, School of Public
 Policy, London School of Economics and Political Science. Full brief, sources and data:
 https://jakobbilan.github.io/clean-field-contract/
@@ -206,7 +213,7 @@ Reuse
 
 Suggested citation
   Abbasov, E., Bilan, J., Goncalves, T., Isgandarli, N., King, J., Philip, A. M. and Zatti, C. (2026). The Clean
-  Field Contract: a proposal to pay Punjab's farmers for paddy fields left unburnt. Policy brief, November 2026.
+  Field Contract: a proposal to pay Punjab's farmers for paddy fields left unburnt. Policy brief, December 2026.
 
 The views are the authors' own and not those of LSE or of any government.
 """, encoding="utf-8")
