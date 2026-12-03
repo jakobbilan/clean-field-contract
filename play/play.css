@@ -125,25 +125,11 @@ a:hover { text-decoration-color: var(--ink); }
 .cap { font-family: var(--sans); font-size: 0.8rem; line-height: 1.4; color: var(--ink-3); margin: var(--s1) 0 0; }
 .bal { display: flex; justify-content: space-between; font-family: var(--sans); font-weight: 600; font-variant-numeric: tabular-nums; margin: var(--s3) 0 0; padding-top: var(--s2); border-top: 1px solid var(--rule); }
 
+.field { max-width: 21rem; margin: 0 auto; }
 .field svg { display: block; width: 100%; height: auto; }
-.field .bund { fill: var(--bund); }
-.field .crop-bg { fill: var(--crop); }
-.field .crop { stroke: var(--crop-line); stroke-width: 1.1; fill: none; }
-.field .straw { fill: var(--straw); }
-.field .straw-row { fill: var(--straw-row); }
-.field .stub { stroke: var(--straw-row); stroke-width: 1; opacity: 0.6; fill: none; }
-.field .stubble { fill: var(--stubble); }
-.field .soil { fill: var(--soil); }
-.field .ash { fill: var(--ash); }
-.field .ash-row { fill: var(--ash-row); }
-.field .ember { fill: var(--ember); }
-.field .shoot { fill: var(--shoot); }
-.field .fleck { stroke: var(--straw); stroke-width: 1.3; opacity: 0.75; fill: none; }
-.field .smoke { fill: var(--smoke); }
-.field .smoke ellipse { fill: inherit; }
 .field .flag { fill: none; stroke: var(--accent); stroke-width: 3; }
-.field .scanline { fill: #ffffff; opacity: 0.9; animation: scan 1.7s ease-in-out 1 both; }
-@keyframes scan { from { transform: translateY(0); } to { transform: translateY(147px); } }
+.at-title .season, .at-title .when, .at-title .bal { display: none; }
+@media (min-width: 900px) { .field { max-width: none; } }
 
 .acct-h { font-family: var(--sans); font-size: 0.95rem; font-weight: 600; line-height: 1.35; margin: 0 0 var(--s2); }
 .ledger { list-style: none; margin: 0; padding: 0; font-family: var(--sans); font-size: 0.88rem; line-height: 1.4; border-top: 1px solid var(--rule); }
@@ -168,6 +154,5 @@ a:hover { text-decoration-color: var(--ink); }
 .notes a { word-break: break-word; }
 
 @media (prefers-reduced-motion: reduce) {
-  .field .scanline { display: none; }
   .ledger .new { animation: none; }
 }

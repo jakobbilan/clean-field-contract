@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://jakobbilan.github.io/clean-field-contract/play/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Would you burn it? Four plots of rice straw seen from above, one of them burning.">
+<meta property="og:image:alt" content="Would you burn it? Four plots of rice straw drawn at a tilt, with a fire running along the rows.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://jakobbilan.github.io/clean-field-contract/play/">
 <meta name="color-scheme" content="light dark">
@@ -32,7 +32,13 @@
     <noscript><p>This game needs JavaScript. The policy brief sets out the same choice in text: <a href="../#why">farmers burn because it is quick and cheap</a>.</p></noscript>
   </main>
   <div class="farm">
-    <section class="farm-top" id="farm-top" aria-label="Your farm"></section>
+    <section class="farm-top" id="farm-top" aria-label="Your farm">
+      <p class="season" id="f-season"></p>
+      <p class="when" id="f-when"></p>
+      <div class="field"><svg id="f-svg" viewBox="0 0 400 250" role="img" aria-label="Your 4 acres seen at a tilt"><g id="f-g"></g></svg></div>
+      <p class="cap" id="f-cap"></p>
+      <p class="bal" id="f-bal"></p>
+    </section>
     <section class="account" id="account" aria-labelledby="acct-h"></section>
   </div>
 </div>
