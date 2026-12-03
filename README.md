@@ -53,7 +53,7 @@ recomputed once a week. If the monthly allowance runs out, the pipeline stops an
 
 ## Media pack
 
-`press/` holds the media materials listed at the bottom of the page: a one-page summary (PDF), six key messages as
+`press/` holds the media materials listed at the bottom of the page: a one-page summary (PDF), six messages as
 landscape and portrait images, the brief's figures, four maps, thumbnails, and one ZIP with everything and the data.
 They are static files made from the data of 1 December 2026, with Figures 4, 7, 8 and 9 redrawn on 3 December 2026 after corrections to the text; `press/social-card.png` is the preview image that link previews show (set in the page's `og:image` tag). To remake them after the data or the text change, run
 on a copy of the repository with its data:
@@ -130,7 +130,8 @@ Rows 71 to 88 cover the game: each price, delay, fine and survey share it uses, 
 - Numbers: edit `js/data.js`, then run `node tools/figures.mjs`.
 - Sources, places and dates used by the pipeline: `pipeline/config.py`.
 - Game: numbers at the top of `play/play.js`, text in the same file, sources at the foot of `play/index.html`.
-  After a change, update the claims register (rows 71 to 88) and, if the farm or the prices change, run `python tools/game_card.py`.
+  After a change, raise the `?v=` number on `play.css` and `play.js` in `play/index.html` so browsers fetch the new files,
+  update the claims register (rows 71 to 88) and, if the farm or the prices change, run `python tools/game_card.py`.
 
 ## The pipeline
 

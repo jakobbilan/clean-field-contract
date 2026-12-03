@@ -101,7 +101,7 @@ sup.refs a { text-decoration: none; color: var(--ink-2); padding: 0 0.05em; }
 sup.refs a:hover { text-decoration: underline; color: var(--ink); }
 sup.refs a + a::before { content: ","; color: var(--ink-3); padding-right: 0.08em; }
 
-/* ------------------------------------------------------------ map story */
+/* Map story */
 .scrolly { position: relative; display: grid; grid-template-columns: minmax(20rem, 34rem) 1fr; }
 .steps { grid-column: 1; grid-row: 1; position: relative; z-index: 2; padding: 0 clamp(1.5rem, 3.2vw, 3rem); }
 .stage { grid-column: 2; grid-row: 1; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--map-bg); }
@@ -205,7 +205,7 @@ html:not(.scars-ready) .step-scars { display: none !important; }
 .inset .inset-six { fill: var(--faint); stroke: var(--ink-3); stroke-width: 0.6px; }
 .inset .inset-view { fill: none; stroke: var(--ink); stroke-width: 1.6px; }
 
-/* ------------------------------------------------------------ reading column */
+/* Reading column */
 .air { background: var(--page); }
 .chapter { padding: var(--s9) var(--gutter) 0; }
 .chapter > * { max-width: var(--column); margin-left: auto; margin-right: auto; }
@@ -369,7 +369,7 @@ table.terms tr:last-child th, table.terms tr:last-child td { border-bottom: 1px 
 .coda p { font-size: 1.24rem; line-height: 1.55; }
 .coda .coda-final { font-size: 1.5rem; line-height: 1.35; font-weight: 600; margin-top: var(--s6); }
 
-/* ------------------------------------------------------------ narrow screens */
+/* Narrow screens */
 .cover, .cover-credit { display: none; }
 @media (max-width: 899px) {
   body { font-size: 1.125rem; }
@@ -435,7 +435,7 @@ table.terms tr:last-child th, table.terms tr:last-child td { border-bottom: 1px 
   .stage .photo, .stage .hud, .stage canvas, .stage svg.top, html.js .step .panel { transition: none; }
 }
 
-/* ------------------------------------------------------------ print: the brief without the map */
+/* Print: the brief without the map */
 @media print {
   :root { --page: #ffffff; --ink: #000; --ink-2: #333; --ink-3: #555; }
   body { background: #fff; font-size: 10.5pt; }

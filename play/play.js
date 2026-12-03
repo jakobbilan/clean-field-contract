@@ -79,16 +79,16 @@
   const G = { guess: null, runs: [] };
   let R = null;
 
-  // ---------------------------------------------------------------- the field: four plots of one acre, drawn at a tilt
+  // The field: four plots of one acre, drawn at a tilt
   // Each choice plays one short animation of what it does to the field; the December check tilts the view up to the satellite's.
   const scene = (() => {
     const svg = $("f-svg"), g = $("f-g");
-    const S = 120, H = 124, O = [[-H, -H], [H - S, -H], [-H, H - S], [H - S, H - S]], RF = [0.22, 0.5, 0.78];
-    const LOOK = { straw: ["#d8b763", "#b98f3b"], stubble: ["#cdb67a", null], stubAsh: ["#cdb67a", "#3a3734"], ash: ["#33312e", "#4e4a45"],
+    const S = 120, H = 124, O = [[-H, -H], [H - S, -H], [-H, H - S], [H - S, H - S]], RF = [0.22, 0.5, 0.78], RF7 = [0.08, 0.22, 0.36, 0.5, 0.64, 0.78, 0.92];
+    const LOOK = { ripe: ["#c7a646", "#a5862f"], straw: ["#d8b763", "#b98f3b"], stubble: ["#cdb67a", "#bfa363"], stubAsh: ["#cdb67a", "#3a3734"], ash: ["#33312e", "#4e4a45"],
                    soil: ["#7a5a3e", null], partial: ["#7a5a3e", "#3a3734"], paddy: ["#5e8f46", "#4a7a37"] };
-    const FINAL = { straw: ["straw", false], paddy: ["paddy", false], "burnt-sown": ["ash", true], "partial-sown": ["partial", true],
+    const FINAL = { ripe: ["ripe", false], straw: ["straw", false], paddy: ["paddy", false], "burnt-sown": ["ash", true], "partial-sown": ["partial", true],
                     seeded: ["soil", true], "baled-sown": ["stubble", true] };
-    const WORDS = { straw: "straw lying in rows after the harvest", paddy: "rice growing", "burnt-sown": "burnt black, with wheat sown",
+    const WORDS = { ripe: "rice ready for harvest", straw: "straw lying in rows after the harvest", paddy: "rice growing", "burnt-sown": "burnt black, with wheat sown",
                     "partial-sown": "wheat sown, with black burn marks along the rows", seeded: "wheat sown through the straw",
                     "baled-sown": "straw baled and taken away, wheat sown into the stubble" };
     const END = { burn: "burnt-sown", loose: "partial-sown", seeder: "seeded", baler: "baled-sown" };
@@ -111,7 +111,10 @@
       if (yb - ya < 0.5) return "";
       const [x0, y0] = o, [base, row] = LOOK[look];
       let s = quad(x0, ya, x0 + S, yb, 0, base);
-      if (row) for (const f of RF) { const a = Math.max(ya, y0 + 8), b = Math.min(yb, y0 + S - 8); if (b > a) s += quad(x0 + f * S - 5, a, x0 + f * S + 5, b, 2, row); }
+      if (row) {
+        const fine = look === "ripe" || look === "stubble", hw = look === "ripe" ? 3 : fine ? 1.5 : 5, z = look === "ripe" ? 4 : fine ? 0.5 : 2;
+        for (const f of fine ? RF7 : RF) { const a = Math.max(ya, y0 + 8), b = Math.min(yb, y0 + S - 8); if (b > a) s += quad(x0 + f * S - hw, a, x0 + f * S + hw, b, z, row); }
+      }
       if (sown) for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {
         const y = y0 + (j + 0.5) * S / 9;
         if (y < ya || y >= yb) continue;
@@ -128,26 +131,41 @@
       for (const b of bales) if (b.on) s += `<g opacity="${(1 - lift / 40).toFixed(2)}">` + box(b.x - 6, b.y - 4, b.x + 6, b.y + 4, 7, "#dcb35c", "#9c7a32", "#b48d3e", lift) + "</g>";
       if (mach) {
         const { x, y, kind } = mach, cx = x + S / 2;
-        s += kind === "seeder" ? box(x + 6, y - 4, x + S - 6, y + 3, 5, "#7a8186", "#4a4f52", "#5d6367") : box(cx - 12, y - 16, cx + 12, y + 2, 11, "#d9b25a", "#9c7a32", "#b48d3e");
-        s += box(cx - 10, y + 5, cx + 10, y + 29, 12, "#c8603e", "#8a3420", "#a8432a") + box(cx - 7, y + 15, cx + 7, y + 27, 9, "#e7e2d6", "#9aa0a3", "#b8bdc0", 12);
+        if (kind === "combine") {
+          s += box(cx - 15, y - 34, cx + 15, y - 4, 16, "#c8603e", "#8a3420", "#a8432a") + box(cx - 8, y - 16, cx + 8, y - 6, 9, "#e7e2d6", "#9aa0a3", "#b8bdc0", 16) +
+               box(x + 4, y - 3, x + S - 4, y + 4, 6, "#9aa0a3", "#5d6367", "#7a8186");
+        } else {
+          s += kind === "seeder" ? box(x + 6, y - 4, x + S - 6, y + 3, 5, "#7a8186", "#4a4f52", "#5d6367") : box(cx - 12, y - 16, cx + 12, y + 2, 11, "#d9b25a", "#9c7a32", "#b48d3e");
+          s += box(cx - 10, y + 5, cx + 10, y + 29, 12, "#c8603e", "#8a3420", "#a8432a") + box(cx - 7, y + 15, cx + 7, y + 27, 9, "#e7e2d6", "#9aa0a3", "#b8bdc0", 12);
+        }
       }
       if (fire) for (const p of plots) if (p.u > 0 && p.u < 1) for (const f of RF) {
         const [px, py] = pr(p.o[0] + f * S, p.o[1] + p.u * S, 0), h = (11 + 6 * Math.random()) * (1 - cam) + 3;
         s += `<path d="M${f1(px - 5)} ${f1(py)}Q${f1(px - 4)} ${f1(py - h * 0.5)} ${f1(px)} ${f1(py - h)}Q${f1(px + 4)} ${f1(py - h * 0.5)} ${f1(px + 5)} ${f1(py)}Z" fill="#ff8f45"/>` +
              `<path d="M${f1(px - 2.5)} ${f1(py)}Q${f1(px - 2)} ${f1(py - h * 0.3)} ${f1(px)} ${f1(py - h * 0.55)}Q${f1(px + 2)} ${f1(py - h * 0.3)} ${f1(px + 2.5)} ${f1(py)}Z" fill="#ffd27a"/>`;
       }
-      for (const q of puffs) { const t = (now - q.t0) / 1600; if (t < 1) s += `<circle cx="${f1(q.x + 34 * t)}" cy="${f1(q.y - 8 - 74 * t)}" r="${f1(5 + 15 * t)}" fill="#8c8c8c" opacity="${(0.42 * (1 - t)).toFixed(2)}"/>`; }
+      for (const q of puffs) { const t = (now - q.t0) / q.life; if (t < 1) s += `<circle cx="${f1(q.x + q.dx * t)}" cy="${f1(q.y - 8 + q.dy * t)}" r="${f1(q.r0 + (q.r1 - q.r0) * t)}" fill="#8c8c8c" opacity="${(q.a * (1 - t)).toFixed(2)}"/>`; }
       if (scan >= 0) { const a = pr(-H, -H, 0), b = pr(H, H, 0), y = a[1] + scan * (b[1] - a[1]); s += `<rect x="${f1(a[0])}" y="${f1(y - 1.5)}" width="${f1(b[0] - a[0])}" height="3" fill="#ffffff" opacity="0.9"/>`; }
       if (flags) for (const p of plots) if (p.to === "ash" || p.to === "partial") { const [x0, y0] = p.o; s += quad(x0 + 2, y0 + 2, x0 + S - 2, y0 + S - 2, 0, "none", ' class="flag"'); }
       g.innerHTML = s;
     }
     function frame(now) {
-      if (task) { const t = Math.min(1, (now - task.t0) / task.d); task.f(t, now); if (t >= 1) { const n = task.n; task = null; if (n) n(); } }
-      puffs = puffs.filter(q => now - q.t0 < 1600);
-      draw(now);
+      try {
+        if (task) {
+          if (task.t0 === null) task.t0 = now;          // the clock starts on the first frame drawn
+          const t = Math.max(0, Math.min(1, (now - task.t0) / task.d));
+          task.f(t, now);
+          if (t >= 1) { const n = task.n; task = null; if (n) n(); }
+        }
+        puffs = puffs.filter(q => now - q.t0 < q.life);
+        draw(now);
+      } catch (e) {
+        task = null;                                    // never leave the loop stuck: drop the step that failed
+        if (window.console) console.error(e);
+      }
       if (task || puffs.length) requestAnimationFrame(frame); else looping = false;
     }
-    function run(d, f, n) { task = { t0: performance.now(), d, f, n }; if (!looping) { looping = true; requestAnimationFrame(frame); } }
+    function run(d, f, n) { task = { t0: null, d, f, n }; if (!looping) { looping = true; requestAnimationFrame(frame); } }
     function label(extra = "") { svg.setAttribute("aria-label", `Your ${N.acres} acres seen at a tilt: ${WORDS[now0]}${extra}`); }
     function setAll(name) { const [look, sown] = FINAL[name]; now0 = name; plots.forEach(p => { p.from = p.to = look; p.sf = p.st = sown; p.u = 1; }); }
     function reset(name) {
@@ -162,7 +180,7 @@
         plots.forEach(p => { p.u = t; });
         for (let i = 0; i < 2; i++) if (Math.random() < 0.45) {
           const p = plots[Math.random() * 4 | 0], f = RF[Math.random() * 3 | 0], [x, y] = pr(p.o[0] + f * S, p.o[1] + t * S, 0);
-          puffs.push({ x, y, t0: now });
+          puffs.push({ x, y, t0: now, life: 1600, dx: 34, dy: -74, r0: 5, r1: 20, a: 0.42 });
         }
       }, () => { fire = false; if (n) n(); });
     }
@@ -181,7 +199,8 @@
     function play(anim, then, speed = 1) {
       const my = token, k = d => d * speed;
       const ok = f => () => { if (my === token) f(); };
-      const fin = ok(() => { setAll(END[anim]); label(); draw(performance.now()); if (then) then(); });
+      const fin = ok(() => { mach = null; setAll(END[anim]); label(); draw(performance.now()); if (then) then(); });
+      if (!(anim === "loose" && mach && mach.kind === "seeder")) mach = null;   // the parked seeder waits while the loose straw burns
       if (reduce) { fin(); return; }
       if (anim === "burn") burnRows("ash", k(1800), ok(() => drill(k(600), fin)));
       else if (anim === "loose") burnRows("stubAsh", k(1300), ok(() => pass("seeder", "partial", k(2000), fin)));
@@ -194,10 +213,26 @@
       if (reduce) { fin(); return; }
       run(1300, t => { cam = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }, () => { if (my === token) run(900, t => { scan = t; }, fin); });
     }
-    return { reset, play, check };
+    function harvest() {                    // a combine cuts the rice and leaves the straw in rows
+      if (reduce) { setAll("straw"); label(); draw(performance.now()); return; }
+      const my = token;
+      pass("combine", "straw", 1800, () => { if (my === token) { setAll("straw"); label(); } });
+    }
+    function arrive() {                     // the Super Seeder drives up to the first plot and waits
+      const x = O[0][0], y0 = O[0][1];
+      if (reduce) { mach = { kind: "seeder", x, y: y0 }; draw(performance.now()); return; }
+      run(1000, t => { const e = 1 - Math.pow(1 - t, 3); mach = { kind: "seeder", x, y: y0 - 80 * (1 - e) }; });
+    }
+    function neighbours() {                 // smoke from the neighbours' fires drifts across the field
+      if (reduce) return;
+      run(2600, (t, now) => {
+        if (Math.random() < 0.55) puffs.push({ x: 8 + Math.random() * 70, y: 120 + Math.random() * 120, t0: now, life: 2800, dx: 170 + Math.random() * 60, dy: -30 - Math.random() * 30, r0: 7, r1: 24, a: 0.3 });
+      });
+    }
+    return { reset, play, check, harvest, arrive, neighbours };
   })();
 
-  // ---------------------------------------------------------------- the account
+  // The account
   function harvest(h) {
     R = { h, route: null, fire: "none", anim: null, played: false, day: 0, sown: null, late: 0, phase: h ? "enrol" : "field", rows: [], seq: 0, fresh: [] };
     G.runs[h] = R;
@@ -225,10 +260,26 @@
       `<p class="sum"><span>Balance</span><span>${signed(balance(R))}</span></p>`;
   }
 
-  // ---------------------------------------------------------------- the panel beside the story
+  // The panel beside the story
+  let ticker = null;
+  function dateRun(from, to, ms) {         // the late baler: the date runs past the last day for sowing
+    if (reduce) return;
+    const run = R;
+    let d = from;
+    const paint = () => {
+      const left = SOW_BY - d;
+      const note = left > 1 ? `${left} days to sow wheat on time` : left === 1 ? "1 day to sow wheat on time" : left === 0 ? "Last day to sow on time" : "Sowing date passed";
+      fWhen.innerHTML = `<span>${long(d)}</span><span${left < 0 ? ' class="late"' : ""}>${note}</span>`;
+    };
+    paint();
+    ticker = setInterval(() => {
+      if (run !== R || ++d > to) { clearInterval(ticker); ticker = null; if (run === R) renderFarm(); return; }
+      paint();
+    }, ms / (to - from));
+  }
   function renderFarm() {
     document.body.classList.toggle("at-title", !R);
-    if (!R) { fCap.textContent = `Your ${N.acres} acres after the rice harvest`; acct.innerHTML = ""; return; }
+    if (!R) { fCap.textContent = `Your ${N.acres} acres, ready for harvest`; acct.innerHTML = ""; return; }
     fSeason.textContent = R.h ? "Harvest 2027, with the Clean Field Contract" : "Harvest 2026, under today’s rules";
     const sown = R.sown == null ? "" : R.late ? `Wheat sown ${R.late} days late` : "Wheat sown on time";
     let when, note;
@@ -238,7 +289,10 @@
     else { when = long(R.day); note = `${SOW_BY - R.day} days to sow wheat on time`; }
     fWhen.innerHTML = `<span>${when}</span><span>${note}</span>`;
     if (R.phase !== "check") fCap.textContent = R.phase === "enrol" ? `Your ${N.acres} acres in June, with rice planted` : `Your ${N.acres} acres`;
-    fBal.innerHTML = `<span>Balance</span><span>${signed(balance(R))}</span>`;
+    const bal = signed(balance(R));
+    fBal.innerHTML = `<span>Balance</span><span>${bal}</span>`;
+    if (fBal.dataset.v && fBal.dataset.v !== bal && !reduce) { fBal.classList.remove("new"); void fBal.offsetWidth; fBal.classList.add("new"); }
+    fBal.dataset.v = bal;
     acct.innerHTML = ledger();
     if (R.fresh.length) {
       const said = R.rows.filter(r => R.fresh.includes(r.id)).map(r =>
@@ -248,8 +302,9 @@
     }
   }
 
-  // ---------------------------------------------------------------- screens
+  // Screens
   function show(html, acts = {}) {
+    clearInterval(ticker); ticker = null;
     story.innerHTML = html;
     renderFarm();
     story.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
@@ -265,10 +320,10 @@
 
   function title() {
     R = null;
-    scene.reset("straw");
+    scene.reset("ripe");
     show(`<h1>Would you burn it?</h1>
       <p class="lede">Every autumn, farmers in Punjab burn the straw, or <i>parali</i>, left after the rice harvest, and the smoke drifts across north India. Here you farm ${N.acres} acres for two harvests and decide what to do with the straw: first under today’s rules, then with the Clean Field Contract.</p>
-      <h2 class="ask">First, a guess. Why do most farmers who burn their straw do it?</h2>
+      <h2 class="ask">Before you start: why do you think most farmers who burn their straw do it?</h2>
       <div class="choices">${GUESSES.map(g => choice(g.k, g.t)).join("")}</div>
       <p class="aside">Pick an answer to start. The game takes about 3 minutes and keeps no record of what you choose.</p>`,
       Object.fromEntries(GUESSES.map(g => [g.k, () => { G.guess = g.k; harvest(0); intro(); }])));
@@ -280,11 +335,12 @@
       <p>Wheat should be sown by 15 November. Each week later costs about 1.5 quintals of wheat an acre, worth ${inr(T.lossWeek)} at this season’s support price.</p>
       <p>Burning straw is banned. If officials catch you, the fine for a farm of your size is ${inr(N.fine)}, and a red entry goes into your land records.</p>
       ${next("next", "Decide what to do with the straw")}`, { next: choose });
+    scene.harvest();
   }
 
   function choose() {
     R.phase = "field"; R.day = 0;
-    if (R.h) scene.reset("straw");
+    if (R.h) scene.reset("ripe");
     const c = R.h === 1;
     show(`<h1 class="sh">${c ? "30 October. " : ""}What will you do with the straw?</h1>
       ${c ? "<p>The same harvest as last year, with the same prices and the same machines.</p>" : ""}
@@ -295,6 +351,7 @@
       </div>
       <p class="aside">Prices are what farmers paid in 2022 and Punjab’s official hire rates.</p>`,
       { burn: () => { R.route = "burn"; burn(0); }, seeder: hireSeeder, baler: callBaler });
+    if (R.h) scene.harvest();
   }
 
   function sow(d) { R.sown = d; R.day = d; R.late = Math.max(0, d - SOW_BY); }
@@ -326,6 +383,7 @@
       </div>
       <p class="aside">In 2022, nearly half of the farmers who hired a Super Seeder burned the loose straw first, most of them so that the machine would run smoothly.</p>`,
       { loose: burnLoose, clean: seederClean });
+    scene.arrive();
   }
   function burnLoose() {
     R.fire = "loose"; R.anim = "loose";
@@ -356,6 +414,7 @@
       </div>
       <p class="aside">Balers often leave straw to dry for a few days, and weather or a shortage of machines can hold them up further. In 2022, 15% of farmers who sent their straw away said it was collected late.</p>`,
       { wait: balerWait, burn: () => burn(DAY.balerCall) });
+    scene.neighbours();
   }
   function balerWait() {
     row("baler").n = `Came on ${short(DAY.balerNew)}`;
@@ -367,7 +426,7 @@
   }
 
   function check() {
-    R.phase = "check";
+    R.phase = "clear";                      // the field is cleared first; the view moves to December for the check
     const run = R;
     const did = { none: "You kept the field clean", all: "You burned the straw", loose: "You burned the loose straw" }[R.fire];
     show(`<h1 class="sh">December. The check</h1>
@@ -379,6 +438,7 @@
         ${next("next", "See your harvest")}
       </div>`, { next: result });
     fCap.textContent = `Your ${N.acres} acres`;
+    if (R.anim === "baler") dateRun(DAY.balerCall, DAY.balerNew + 1, 2700);
     const done = () => {
       if (run !== R) return;
       const f = row("final");
@@ -393,6 +453,8 @@
     };
     scene.play(R.anim, () => setTimeout(() => {
       if (run !== R) return;
+      clearInterval(ticker); ticker = null;
+      R.phase = "check"; renderFarm();
       fCap.textContent = `Your ${N.acres} acres as the satellite sees them`;
       scene.check(R.fire !== "none", done);
     }, reduce ? 0 : 400), 0.8);
@@ -440,7 +502,11 @@
       ${outcomeList(R)}
       <p>${x}</p>
       ${next("next", c ? "Compare your two harvests" : "See what farmers say")}`, { next: c ? final : reveal });
-    if (!c && R.anim && !R.played) { R.played = true; scene.play(R.anim); }
+    if (!c && R.anim && !R.played) {
+      R.played = true;
+      scene.play(R.anim);
+      if (R.anim === "baler") dateRun(DAY.balerCall, DAY.balerNew + 1, 3400);
+    }
   }
 
   function reveal() {
@@ -479,7 +545,7 @@
     const [a, b] = G.runs;
     const cell = (run, p, v) => planKey(run) === p.k ? `<td class="you"><b>${signed(v)}</b> <span class="tag">you</span></td>` : `<td>${signed(v)}</td>`;
     const rows = PLAN.map(p => `<tr><th scope="row">${p.t}</th>${cell(a, p, p.today)}${cell(b, p, p.contract)}</tr>`).join("");
-    show(`<h1 class="sh">Same farm, two sets of rules</h1>
+    show(`<h1 class="sh">Your two harvests</h1>
       <p>In 2026 you ${what(a)}: ${signed(balance(a))}. In 2027, with the contract, you ${what(b)}: ${signed(balance(b))}.</p>
       <div class="table"><table>
         <caption>What each way of clearing ${N.acres} acres leaves you with</caption>
@@ -494,7 +560,7 @@
       <p class="actions"><a class="go" href="../">Read the policy brief</a><button class="again" type="button" data-go="again">Play again</button></p>
       <p class="share"><a id="wa" href="https://wa.me/" target="_blank" rel="noopener">Share on WhatsApp</a><button type="button" data-go="copy">Copy the link</button><span id="copied" role="status"></span></p>
       <p class="aside">The Clean Field Contract is a proposal by students at the London School of Economics, not a government scheme.</p>`,
-      { again: () => { G.runs = []; harvest(0); scene.reset("straw"); intro(); }, copy: copyLink });
+      { again: () => { G.runs = []; harvest(0); scene.reset("ripe"); intro(); }, copy: copyLink });
     const text = `Would you burn it? I farmed ${N.acres} acres in Punjab for two harvests. Under today’s rules I ${what(a)} (${signed(balance(a))}); with the Clean Field Contract I ${what(b)} (${signed(balance(b))}).`;
     $("wa").href = "https://wa.me/?text=" + encodeURIComponent(`${text} ${LINK}`);
   }
