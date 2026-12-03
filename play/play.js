@@ -1,6 +1,6 @@
 /* Would you burn it? A game that goes with the policy brief "The Clean Field Contract".
    Every number is set in N below with its source. The page lists the sources at its foot,
-   and data/claims-register.csv (rows 71 to 88) records where each one was checked. */
+   and data/claims-register.csv (rows 71 to 89) records where each one was checked. */
 (() => {
   "use strict";
 
@@ -15,7 +15,9 @@
     final: 2000,         // ₹ an acre: the contract's payment after a season with no burn scar
     fine: 10000,         // ₹ per incident, farmers with 2 acres or more but less than 5 (G.S.R. 690(E), 2024)
     finesCollected: 29,  // ₹ collected per landholding estimated to have burned, Punjab 2018-19 (Khanna et al. 2025)
-    lateDays: 2          // how many days after the sowing date the baler makes you sow
+    lateDays: 2,         // how many days after the sowing date the baler makes you sow
+    riceYield: 30,       // quintals of paddy an acre (Kemanth et al. 2024, as used by Gandhi 2025, note 4)
+    paddyMsp: 2441       // ₹ a quintal, common paddy, 2026-27 (Cabinet decision, 13 May 2026)
   };
 
   const round100 = x => Math.round(x / 100) * 100;
@@ -29,6 +31,7 @@
   };
   T.loss = round100(T.lossQ * N.msp);            // 1.71 quintals: ₹4,474, shown as ₹4,500
   T.lossWeek = round100(N.lossPerWeek * N.msp);  // ₹3,915 an acre a week, shown as ₹3,900
+  T.rice = N.acres * N.riceYield * N.paddyMsp;   // ₹2,92,920: the same whatever happens to the straw, so not in the account
 
   // What each way of clearing the field leaves the farmer with, under each set of rules
   const PLAN = [
@@ -66,15 +69,15 @@
     { k: "soil", t: "It improves the soil or controls pests", v: 11 }
   ];
   const FEEDBACK = {
-    care: "You guessed that they don’t care about the smoke. Most of them do; they burn for the reasons above.",
+    care: "You guessed that they don’t care about the smoke. Most of them do.",
     money: "You guessed money. It matters to 3 in 10, but the most common reason was the machine.",
-    access: "You guessed no machine or no time. Many said so, but the most common reason was the machine itself.",
-    machine: "You guessed right. The most common reason was the machine: farmers burn the loose straw so that the seeder can get through."
+    access: "You guessed no machine or no time. Many said so, but the most common reason was the machine.",
+    machine: "You guessed right."
   };
 
   const $ = id => document.getElementById(id);
   const story = $("story"), acct = $("account"), live = $("live");
-  const fSeason = $("f-season"), fWhen = $("f-when"), fCap = $("f-cap"), fBal = $("f-bal");
+  const fSeason = $("f-season"), fWhen = $("f-when"), fCap = $("f-cap"), fBal = $("f-bal"), mBar = $("moneybar");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const G = { guess: null, runs: [] };
   let R = null;
@@ -248,56 +251,70 @@
   const balance = run => run.rows.reduce((s, r) => s + (r.st === "done" ? r.a : 0), 0);
   const outcome = run => run.fire === "all" ? (run.route === "baler" ? "baler-burn" : "burn") : run.fire === "loose" ? "loose" : run.route;
   const planKey = run => run.fire === "all" ? "burn" : run.fire === "loose" ? "loose" : run.route;
+  const tone = v => v < 0 ? "neg" : v > 0 ? "pos" : "";
+  const money = v => `<span class="${tone(v)}">${signed(v)}</span>`;
+  const lakh = v => `₹${(v / 1e5).toFixed(1)} lakh`;
 
   function ledger() {
     const items = R.rows.map(r => {
       const cls = r.st + (R.fresh.includes(r.id) && !reduce ? " new" : "");
-      const amt = r.st === "lost" ? `<s>${inr(r.a)}</s>` : signed(r.a);
+      const amt = r.st === "lost" ? `<s>${inr(r.a)}</s>` : r.st === "done" ? money(r.a) : signed(r.a);
       return `<li class="${cls}"><span class="d">${r.d || ""}</span><span class="l">${r.l}${r.n ? `<small>${r.n}</small>` : ""}</span><span class="a">${amt}</span></li>`;
     }).join("");
     return `<h2 class="acct-h" id="acct-h">Your account, harvest ${R.h ? 2027 : 2026}</h2>` +
+      `<p class="acct-note">Only what your straw choice changes. The rice you sell is the same either way.</p>` +
       `<ol class="ledger">${items || `<li class="empty"><span class="l">Nothing yet</span></li>`}</ol>` +
-      `<p class="sum"><span>Balance</span><span>${signed(balance(R))}</span></p>`;
+      `<p class="sum"><span>Balance</span><span>${money(balance(R))}</span></p>`;
+  }
+  function stake(short) {                  // what the contract still holds for this harvest
+    if (!R.h) return short ? "" : "Today nobody pays for a clean field.";
+    const f = row("final");
+    if (!f) return "";
+    if (f.st === "done") return short ? `Paid <b class="pos">+${inr(T.final)}</b>` : `Paid on 18 December: <b class="pos">+${inr(T.final)}</b>`;
+    if (f.st === "lost") return short ? `Lost <b class="neg">${inr(T.final)}</b>` : `Lost to the burn scar: <b class="neg">${inr(T.final)}</b>`;
+    if (R.fire !== "none") return short ? `At risk <b>${inr(T.final)}</b>` : `At risk, because you burned: <b>${inr(T.final)}</b>`;
+    return short ? `Due in December <b class="pos">+${inr(T.final)}</b>` : `Due in December if no plot shows a burn scar: <b class="pos">+${inr(T.final)}</b>`;
   }
 
   // The panel beside the story
   let ticker = null;
+  const deadline = d => { const left = SOW_BY - d; return left > 1 ? `Sow by 15 November: <b>${left} days left</b>` : left === 1 ? "Sow by 15 November: <b>1 day left</b>" : left === 0 ? "<b>Last day to sow on time</b>" : '<b class="neg">Sowing date passed</b>'; };
+  const sownNote = () => R.late ? `<b class="neg">Wheat sown ${R.late} days late</b>` : "Wheat sown on time";
   function dateRun(from, to, ms) {         // the late baler: the date runs past the last day for sowing
     if (reduce) return;
     const run = R;
     let d = from;
-    const paint = () => {
-      const left = SOW_BY - d;
-      const note = left > 1 ? `${left} days to sow wheat on time` : left === 1 ? "1 day to sow wheat on time" : left === 0 ? "Last day to sow on time" : "Sowing date passed";
-      fWhen.innerHTML = `<span>${long(d)}</span><span${left < 0 ? ' class="late"' : ""}>${note}</span>`;
-    };
+    const paint = () => { fWhen.innerHTML = `<span>${long(d)}</span><span>${deadline(d)}</span>`; };
     paint();
     ticker = setInterval(() => {
       if (run !== R || ++d > to) { clearInterval(ticker); ticker = null; if (run === R) renderFarm(); return; }
       paint();
     }, ms / (to - from));
   }
+  function pulse(el, value) {
+    if (el.dataset.v && el.dataset.v !== value && !reduce) { el.classList.remove("new"); void el.offsetWidth; el.classList.add("new"); }
+    el.dataset.v = value;
+  }
   function renderFarm() {
     document.body.classList.toggle("at-title", !R);
-    if (!R) { fCap.textContent = `Your ${N.acres} acres, ready for harvest`; acct.innerHTML = ""; return; }
+    if (!R) { fCap.textContent = `Your ${N.acres} acres, ready for harvest`; acct.innerHTML = ""; mBar.innerHTML = ""; return; }
     fSeason.textContent = R.h ? "Harvest 2027, with the Clean Field Contract" : "Harvest 2026, under today’s rules";
-    const sown = R.sown == null ? "" : R.late ? `Wheat sown ${R.late} days late` : "Wheat sown on time";
     let when, note;
     if (R.phase === "enrol") { when = "June"; note = "Harvest at the end of October"; }
-    else if (R.phase === "check") { when = "December"; note = sown; }
-    else if (R.sown != null) { when = long(R.sown); note = sown; }
-    else { when = long(R.day); note = `${SOW_BY - R.day} days to sow wheat on time`; }
+    else if (R.phase === "check") { when = "December"; note = sownNote(); }
+    else if (R.sown != null) { when = long(R.sown); note = sownNote(); }
+    else { when = long(R.day); note = deadline(R.day); }
     fWhen.innerHTML = `<span>${when}</span><span>${note}</span>`;
     if (R.phase !== "check") fCap.textContent = R.phase === "enrol" ? `Your ${N.acres} acres in June, with rice planted` : `Your ${N.acres} acres`;
-    const bal = signed(balance(R));
-    fBal.innerHTML = `<span>Balance</span><span>${bal}</span>`;
-    if (fBal.dataset.v && fBal.dataset.v !== bal && !reduce) { fBal.classList.remove("new"); void fBal.offsetWidth; fBal.classList.add("new"); }
-    fBal.dataset.v = bal;
+    const v = balance(R), s = stake(true);
+    fBal.innerHTML = `<span class="lbl">Your balance</span><span class="num ${tone(v)}">${signed(v)}</span><span class="stake">${stake(false)}</span>`;
+    mBar.innerHTML = `<span class="lbl">Balance</span><span class="num ${tone(v)}">${signed(v)}</span>${s ? `<span class="stake">${s}</span>` : ""}`;
+    pulse(fBal, signed(v)); pulse(mBar, signed(v));
     acct.innerHTML = ledger();
     if (R.fresh.length) {
       const said = R.rows.filter(r => R.fresh.includes(r.id)).map(r =>
         `${r.l}: ${r.st === "lost" ? "lost" : signed(r.a)}${r.st === "pending" ? ", not paid yet" : r.st === "risk" ? ", only if caught" : ""}.`);
-      live.textContent = `${said.join(" ")} Balance ${signed(balance(R))}.`;
+      live.textContent = `${said.join(" ")} Balance ${signed(v)}.`;
       R.fresh = [];
     }
   }
@@ -315,25 +332,32 @@
     if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
     window.scrollTo(0, 0);
   }
-  const choice = (go, t, s) => `<button class="choice" type="button" data-go="${go}"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ""}</button>`;
+  const fact = (k, v) => `<span class="f"><span class="k">${k}</span> ${v}</span>`;
+  const choice = (go, t, s, fs) => `<button class="choice" type="button" data-go="${go}"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ""}${fs && fs.length ? `<span class="facts">${fs.join("")}</span>` : ""}</button>`;
   const next = (go, t) => `<button class="go" type="button" data-go="${go}">${t}</button>`;
+  const B = v => `<b>${v}</b>`, NEG = v => `<b class="neg">${v}</b>`, POS = v => `<b class="pos">${v}</b>`;
+  const gain = () => R.h ? [fact("Contract", POS(`+${inr(T.final)} if no burn scar`))] : [];
+  const lose = () => R.h ? [fact("Contract", NEG(`you lose ${inr(T.final)}`))] : [];
 
   function title() {
     R = null;
     scene.reset("ripe");
     show(`<h1>Would you burn it?</h1>
-      <p class="lede">Every autumn, farmers in Punjab burn the straw, or <i>parali</i>, left after the rice harvest, and the smoke drifts across north India. Here you farm ${N.acres} acres for two harvests and decide what to do with the straw: first under today’s rules, then with the Clean Field Contract.</p>
-      <h2 class="ask">Before you start: why do you think most farmers who burn their straw do it?</h2>
+      <p class="lede">Each autumn, farmers in Punjab burn the straw, or <i>parali</i>, left after the rice harvest, and the smoke spreads across north India. You farm ${N.acres} acres for two harvests: first under today’s rules, then with the Clean Field Contract.</p>
+      <h2 class="ask">Before you start: why do you think most farmers burn their straw?</h2>
       <div class="choices">${GUESSES.map(g => choice(g.k, g.t)).join("")}</div>
-      <p class="aside">Pick an answer to start. The game takes about 3 minutes and keeps no record of what you choose.</p>`,
+      <p class="aside">Pick one to start. It takes about 3 minutes, and nothing you choose is stored.</p>`,
       Object.fromEntries(GUESSES.map(g => [g.k, () => { G.guess = g.k; harvest(0); intro(); }])));
   }
 
   function intro() {
     show(`<h1 class="sh">You farm ${N.acres} acres in Sangrur</h1>
-      <p>A hired combine harvester cut your rice this morning and left the straw lying in rows across all ${N.acres} acres.</p>
-      <p>Wheat should be sown by 15 November. Each week later costs about 1.5 quintals of wheat an acre, worth ${inr(T.lossWeek)} at this season’s support price.</p>
-      <p>Burning straw is banned. If officials catch you, the fine for a farm of your size is ${inr(N.fine)}, and a red entry goes into your land records.</p>
+      <p>A combine harvester has just cut your rice and left the straw in rows across all ${N.acres} acres. The rice sells for about ${lakh(T.rice)}, whatever you do next.</p>
+      <ul class="rules">
+        <li>Sow your wheat by ${B("15 November")}. Each week later costs about ${inr(T.lossWeek)} an acre in lost wheat.</li>
+        <li>Burning is banned, with a fine of ${B(inr(N.fine))} for a farm your size. Few farmers are ever fined.</li>
+        <li>Under today’s rules, nobody pays you for a clean field.</li>
+      </ul>
       ${next("next", "Decide what to do with the straw")}`, { next: choose });
     scene.harvest();
   }
@@ -342,12 +366,12 @@
     R.phase = "field"; R.day = 0;
     if (R.h) scene.reset("ripe");
     const c = R.h === 1;
-    show(`<h1 class="sh">${c ? "30 October. " : ""}What will you do with the straw?</h1>
-      ${c ? "<p>The same harvest as last year, with the same prices and the same machines.</p>" : ""}
+    show(`<h1 class="sh">What will you do with the straw?</h1>
+      <p>${c ? `The harvest, prices and machines are the same as last year. This time a clean field earns ${B(inr(T.final))}.` : `You have until ${B("15 November")} to sow your wheat.`}</p>
       <div class="choices">
-        ${choice("burn", "Burn it tonight", c ? `Burning costs nothing; the drill ${inr(T.drill)}. You lose the ${inr(T.final)}.` : `Burning costs nothing. Tomorrow you sow with a zero-till drill: ${inr(T.drill)} for ${N.acres} acres.`)}
-        ${choice("seeder", "Hire a Super Seeder", c ? `${inr(T.seeder)}, booked for 3 November. A clean field earns ${inr(T.final)}.` : `${inr(T.seeder)} for ${N.acres} acres. It sows the wheat straight through the straw. Booked for 3 November.`)}
-        ${choice("baler", "Call a baler", c ? `Free collection on 13 November, then the drill: ${inr(T.drill)}. A clean field earns ${inr(T.final)}.` : `He takes the straw away for free. Then you sow with a zero-till drill: ${inr(T.drill)}. He can come on 13 November.`)}
+        ${choice("burn", "Burn it tonight", "Burning is free. Tomorrow you sow with a zero-till drill.", [fact("Cost", B(inr(T.drill))), fact("Wheat sown", "31 Oct, on time"), fact("Fire", `all ${N.acres} acres`), ...lose()])}
+        ${choice("seeder", "Hire a Super Seeder", "It sows the wheat straight through the straw. Booked for 3 November.", [fact("Cost", B(inr(T.seeder))), fact("Wheat sown", "3 Nov, on time"), fact("Fire", "none"), ...gain()])}
+        ${choice("baler", "Call a baler", "He takes the straw away for free on 13 November. Then you sow with a zero-till drill.", [fact("Cost", B(inr(T.drill))), fact("Wheat sown", "14 Nov, on time"), fact("Fire", "none"), ...gain()])}
       </div>
       <p class="aside">Prices are what farmers paid in 2022 and Punjab’s official hire rates.</p>`,
       { burn: () => { R.route = "burn"; burn(0); }, seeder: hireSeeder, baler: callBaler });
@@ -373,15 +397,13 @@
     R.route = "seeder";
     add({ d: short(DAY.seeder), l: `Super Seeder, ${N.acres} acres`, a: -T.seeder });
     R.day = DAY.seeder;
-    const c = R.h === 1;
-    show(`<h1 class="sh">3 November. The Super Seeder is here</h1>
+    show(`<h1 class="sh">3 November: the Super Seeder is here</h1>
       <p>The operator looks at the rows of loose straw. “That will jam the machine. Burn it first and I’ll finish today. If not, it’s slow work, and ${inr(N.unburnt)} an acre extra.”</p>
-      ${c ? `<p>Under the contract, a burn scar on any plot costs you the ${inr(T.final)}.</p>` : ""}
       <div class="choices">
-        ${choice("loose", "Burn the loose straw first", c ? `No extra cost. You lose the ${inr(T.final)}.` : "No extra cost. He sows today.")}
-        ${choice("clean", "Keep the field clean", `${inr(T.unburnt)} more. He sows tomorrow.${c ? ` A clean field earns ${inr(T.final)}.` : ""}`)}
+        ${choice("loose", "Burn the loose straw first", "He finishes today.", [fact("Extra cost", B("₹0")), fact("Fire", `loose straw on all ${N.acres} acres`), ...lose()])}
+        ${choice("clean", "Keep the field clean", "He sows tomorrow, 4 November.", [fact("Extra cost", B(inr(T.unburnt))), fact("Fire", "none"), ...gain()])}
       </div>
-      <p class="aside">In 2022, nearly half of the farmers who hired a Super Seeder burned the loose straw first, most of them so that the machine would run smoothly.</p>`,
+      <p class="aside">${B("Nearly half")} of the farmers who hired a Super Seeder in 2022 burned the loose straw first, most of them so that the machine would run smoothly.</p>`,
       { loose: burnLoose, clean: seederClean });
     scene.arrive();
   }
@@ -404,15 +426,13 @@
     R.route = "baler";
     add({ key: "baler", d: short(0), l: "Baler booked for 13 Nov", n: "Collection is free", a: 0 });
     R.day = DAY.balerCall;
-    const c = R.h === 1;
-    show(`<h1 class="sh">9 November. The baler is running late</h1>
-      <p>The baler calls. He is behind and can now come only on ${long(DAY.balerNew)}, so you would sow on ${long(DAY.balerNew + 1)}, ${N.lateDays} days after the sowing date.</p>
-      <p>Your neighbours have sown their wheat. Smoke from their fields hangs over the village.</p>
+    show(`<h1 class="sh">9 November: the baler is late</h1>
+      <p>He can now come only on ${long(DAY.balerNew)}. You would sow on ${long(DAY.balerNew + 1)}, ${B(N.lateDays + " days after the deadline")}. Smoke from your neighbours’ fields drifts over yours.</p>
       <div class="choices">
-        ${choice("wait", "Keep waiting", `Sow ${N.lateDays} days late and lose about ${q1(T.lossQ)} quintals of wheat, worth ${inr(T.loss)}.${c ? ` A clean field earns ${inr(T.final)}.` : ""}`)}
-        ${choice("burn", "Burn it tonight", c ? `Sow tomorrow, on time. You lose the ${inr(T.final)}.` : "Burning costs nothing. Sow tomorrow, on time.")}
+        ${choice("wait", "Keep waiting", `He comes on ${long(DAY.balerNew)}, and you sow the next day.`, [fact("Wheat lost", NEG(inr(T.loss))), fact("Wheat sown", NEG(N.lateDays + " days late")), fact("Fire", "none"), ...gain()])}
+        ${choice("burn", "Burn it tonight", `You sow tomorrow, ${long(DAY.balerCall + 1)}.`, [fact("Extra cost", B("₹0")), fact("Wheat sown", "on time"), fact("Fire", `all ${N.acres} acres`), ...lose()])}
       </div>
-      <p class="aside">Balers often leave straw to dry for a few days, and weather or a shortage of machines can hold them up further. In 2022, 15% of farmers who sent their straw away said it was collected late.</p>`,
+      <p class="aside">In 2022, ${B("15%")} of farmers who sent their straw away said it was collected late.</p>`,
       { wait: balerWait, burn: () => burn(DAY.balerCall) });
     scene.neighbours();
   }
@@ -428,13 +448,11 @@
   function check() {
     R.phase = "clear";                      // the field is cleared first; the view moves to December for the check
     const run = R;
-    const did = { none: "You kept the field clean", all: "You burned the straw", loose: "You burned the loose straw" }[R.fire];
-    show(`<h1 class="sh">December. The check</h1>
-      <p>${did}, and your wheat went in on ${long(R.sown)}${R.late ? `, ${R.late} days late` : ""}.</p>
-      <p>Every enrolled plot is checked for burn scars on Sentinel-2 images, which cover Punjab about every five days, with a second satellite and field checks before tilling. A burn scar shows whatever time the fire was lit.</p>
+    show(`<h1 class="sh">December: the check</h1>
+      <p>Satellite images of every enrolled plot are checked for burn scars, which show whatever time the fire was lit.</p>
       <p class="verdict" id="verdict" role="status"></p>
       <div id="then" hidden>
-        <p class="aside">Before a payment is refused, a second, independent source must confirm the burn, and farmers can appeal within 15 days. The scheme is designed to pay no more than 1 in 10 burnt fields.</p>
+        <p class="aside">A second, independent check must confirm a burn before any payment is refused, and farmers can appeal within 15 days.</p>
         ${next("next", "See your harvest")}
       </div>`, { next: result });
     fCap.textContent = `Your ${N.acres} acres`;
@@ -446,9 +464,9 @@
       else { f.st = "lost"; f.n = "Lost: burn scar"; }
       R.fresh.push(f.id);
       renderFarm();
-      $("verdict").textContent = R.fire === "none"
-        ? `No burn scar on any of your plots. ${inr(T.final)} is paid on 18 December.`
-        : `Burn scars on your plots. No ${inr(T.final)}, and no advance next year.`;
+      $("verdict").innerHTML = R.fire === "none"
+        ? `No burn scar on any of your plots: ${POS("+" + inr(T.final))} is paid on 18 December.`
+        : `Burn scars found: ${NEG("no " + inr(T.final))}, and no advance next year.`;
       $("then").hidden = false;
     };
     scene.play(R.anim, () => setTimeout(() => {
@@ -462,33 +480,33 @@
 
   function outcomeList(run) {
     const fire = { none: "No", all: `Yes, all ${N.acres} acres`, loose: `Yes, the loose straw on all ${N.acres} acres` }[run.fire];
-    const paid = !run.h ? "No" : run.fire === "none" ? `Yes, ${inr(T.final)}` : "No, lost to the burn scar";
-    const sown = `${long(run.sown)}${run.late ? `, ${run.late} days late` : ", on time"}`;
+    const paid = !run.h ? "No" : run.fire === "none" ? POS(`Yes, +${inr(T.final)}`) : NEG(`No, ${inr(T.final)} lost`);
+    const sown = `${long(run.sown)}, ${run.late ? NEG(run.late + " days late") : "on time"}`;
     return `<dl class="outcome">
       <div><dt>Fire on your field</dt><dd>${fire}</dd></div>
       <div><dt>Fined</dt><dd>No</dd></div>
       <div><dt>Paid for a clean field</dt><dd>${paid}</dd></div>
       <div><dt>Wheat sown</dt><dd>${sown}</dd></div>
-      <div class="end"><dt>Balance from the straw</dt><dd>${signed(balance(run))}</dd></div>
+      <div class="end"><dt>Your balance</dt><dd>${money(balance(run))}</dd></div>
     </dl>`;
   }
   function resultText(k, c) {
-    const fineNote = `Most large fires in Punjab now burn after 3 pm, when the satellites that count fires have passed. Fines are rare: in 2018–19, the fines collected in Punjab came to ₹${N.finesCollected} for each farm estimated to have burned.`;
-    const kept = `Keeping the field clean would have left you ahead: by ${inr(plan("seeder").contract)} with the Super Seeder or by ${inr(plan("baler").contract)} with the baler.`;
-    const paid = `The check found no burn scar, and ${inr(T.final)} arrived on 18 December.`;
+    const fines = `Most large fires in Punjab now burn after 3 pm, when the satellites that count fires have passed. In 2018–19, fines collected came to ${B("₹" + N.finesCollected)} for each farm estimated to have burned.`;
+    const keep = `You keep the ${inr(T.advance)} advance, but there is no advance next year.`;
+    const clean = `A clean field would have left you ahead: ${POS("+" + inr(plan("seeder").contract))} with the Super Seeder, ${POS("+" + inr(plan("baler").contract))} with the baler.`;
     const T0 = {
-      burn: ["You burned the straw", `You lit it at dusk. By morning the field was clear, and the wheat went in on ${long(1)}.`, fineNote],
-      "baler-burn": ["You burned the straw", `You waited ${DAY.balerCall} days for the baler, then burned the straw on ${long(DAY.balerCall)} and sowed the next day.`, fineNote],
-      loose: ["You burned the loose straw", `It burned in under an hour, and the Super Seeder sowed your wheat through the ash and stubble on ${long(DAY.seeder)}.`, fineNote],
-      seeder: ["You kept the field clean", `The Super Seeder worked slowly through the straw and sowed your wheat on ${long(DAY.seeder + 1)}.`, `Nobody paid you for the clean field. Burning would have cost you ${inr(plan("burn").today - plan("seeder").today)} less.`],
-      baler: ["You kept the field clean, and sowed late", `The baler took the straw on ${long(DAY.balerNew)}, and you sowed on ${long(DAY.balerNew + 1)}.`, `Nobody paid you for the clean field. Burning would have saved you the ${inr(T.loss)} of lost wheat.`]
+      burn: ["You burned the straw", `Burning was the cheapest choice: ${B(inr(T.drill))} in all, and no fine.`, fines],
+      "baler-burn": ["You burned the straw", `Burning saved you ${B(inr(T.loss))} of lost wheat, and nobody fined you.`, fines],
+      loose: ["You burned the loose straw", `Burning the loose straw saved you ${B(inr(T.unburnt))} and a day, and nobody fined you.`, fines],
+      seeder: ["You kept the field clean", `It cost you ${NEG(inr(plan("burn").today - plan("seeder").today))} more than burning, and nobody paid you for it.`, ""],
+      baler: ["You kept the field clean, and sowed late", `Waiting cost you ${NEG(inr(T.loss))} of wheat, and nobody paid you for the clean field.`, ""]
     };
     const T1 = {
-      burn: [`You burned the straw and lost the ${inr(T.final)}`, `The check found burn scars on your plots. You keep the ${inr(T.advance)} advance, but there will be no advance next year.`, kept],
-      "baler-burn": [`You burned the straw and lost the ${inr(T.final)}`, `The check found burn scars on your plots. You keep the ${inr(T.advance)} advance, but there will be no advance next year.`, kept],
-      loose: [`You burned the loose straw and lost the ${inr(T.final)}`, `One burn scar on any plot is enough. You keep the ${inr(T.advance)} advance, but there will be no advance next year.`, `Keeping the field clean would have cost ${inr(T.unburnt)} more and earned ${inr(T.final)}.`],
-      seeder: ["You kept the field clean, and the contract paid", paid, `After paying for the machine you are ${inr(plan("seeder").contract)} ahead. Burning would have left you ${inr(plan("burn").contract)} down.`],
-      baler: ["You kept the field clean, and the contract paid", paid, `Even after the wheat you lost, you are ${inr(plan("baler").contract)} ahead. Burning would have left you ${inr(plan("burn").contract)} down.`]
+      burn: [`You burned the straw and lost the ${inr(T.final)}`, clean, keep],
+      "baler-burn": [`You burned the straw and lost the ${inr(T.final)}`, clean, keep],
+      loose: [`You burned the loose straw and lost the ${inr(T.final)}`, `To save ${inr(T.unburnt)}, you lost ${NEG(inr(T.final))}: one burn scar on any plot is enough.`, keep],
+      seeder: ["You kept the field clean, and the contract paid", `After paying for the machine you end ${POS("+" + inr(plan("seeder").contract))}. Burning would have left you ${NEG(signed(plan("burn").contract))}.`, ""],
+      baler: ["You kept the field clean, and the contract paid", `Even after the lost wheat you end ${POS("+" + inr(plan("baler").contract))}. Burning would have left you ${NEG(signed(plan("burn").contract))}.`, ""]
     };
     return (c ? T1 : T0)[k];
   }
@@ -496,11 +514,11 @@
     const f = row("fine");
     if (f) { f.st = "done"; f.a = 0; f.n = "Not fined"; R.fresh.push(f.id); }
     const c = R.h === 1;
-    const [h, p, x] = resultText(outcome(R), c);
+    const [h, key, note] = resultText(outcome(R), c);
     show(`<h1 class="sh">${h}</h1>
-      <p>${p}</p>
+      <p class="key">${key}</p>
       ${outcomeList(R)}
-      <p>${x}</p>
+      ${note ? `<p class="aside">${note}</p>` : ""}
       ${next("next", c ? "Compare your two harvests" : "See what farmers say")}`, { next: c ? final : reveal });
     if (!c && R.anim && !R.played) {
       R.played = true;
@@ -515,12 +533,12 @@
       return `<li${mine ? ' class="mine"' : ""}><span class="bl">${r.t}${mine ? ' <span class="tag">your guess</span>' : ""}</span><span class="bv">${r.v}%</span><span class="bt"><i style="width:${r.v}%"></i></span></li>`;
     }).join("");
     show(`<h1 class="sh">What farmers who burn say</h1>
-      <p>CEEW, a research institute in New Delhi, surveyed 1,478 farmers across Punjab about the 2022 harvest. 616 of them had burned some or all of their straw. These were their reasons:</p>
+      <p class="key">${B("More than 9 in 10")} farmers who burned their straw said farmers need to stop burning.</p>
+      <p>Their reasons, from a survey of 1,478 Punjab farmers about the 2022 harvest, 616 of whom had burned:</p>
       <ul class="bars">${bars}</ul>
-      <p class="aside">Farmers could give more than one reason. Our calculation from the survey data.</p>
-      <p>Of those who burned, 7 in 10 burned only the loose straw and used a machine for the rest, and 92% said farmers should stop burning.</p>
+      <p class="aside">Farmers could give more than one reason.</p>
+      <p>The most common reason was the machine: ${B("7 in 10")} of these farmers burned only the loose straw and used a machine for the rest.</p>
       <p>${FEEDBACK[G.guess]}</p>
-      <p>Next year your village joins the Clean Field Contract. The farm, the prices and the delays stay the same.</p>
       ${next("next", "Play the 2027 harvest")}`, { next: enrol });
   }
 
@@ -529,10 +547,12 @@
     scene.reset("paddy");
     add({ d: "Jun", l: `Advance, ${N.acres} acres`, n: "Yours to keep", a: T.advance });
     add({ key: "final", d: "Dec", l: "Final payment", n: "If no plot shows a burn scar", a: T.final, st: "pending" });
-    show(`<h1 class="sh">Your village joins the Clean Field Contract</h1>
-      <p>In June you register your ${N.acres} acres. Within 3 working days, ${inr(T.advance)} arrives in your bank account: ${inr(N.advance)} an acre, yours to keep.</p>
-      <p>After the harvest, satellite images of every plot are checked for burn scars. If none of your plots shows one, you get ${inr(T.final)} more, ${inr(N.final)} an acre, in December.</p>
-      <p>If any plot burns, you lose the ${inr(T.final)} and get no advance next year. Fines still apply.</p>
+    show(`<h1 class="sh">2027: your village joins the Clean Field Contract</h1>
+      <ul class="rules">
+        <li>In June, ${B(inr(T.advance))} arrives in your bank account, ${inr(N.advance)} an acre. You keep it whatever happens.</li>
+        <li>In December, you get ${B(inr(T.final))} more, ${inr(N.final)} an acre, if satellites find no burn scar on any of your plots.</li>
+        <li>If any plot burns, you lose the ${inr(T.final)} and get no advance next year. Fines still apply.</li>
+      </ul>
       ${next("next", "Go to the harvest")}`, { next: choose });
   }
 
@@ -543,19 +563,19 @@
 
   function final() {
     const [a, b] = G.runs;
-    const cell = (run, p, v) => planKey(run) === p.k ? `<td class="you"><b>${signed(v)}</b> <span class="tag">you</span></td>` : `<td>${signed(v)}</td>`;
+    const cell = (run, p, v) => planKey(run) === p.k ? `<td class="you"><b>${money(v)}</b> <span class="tag">you</span></td>` : `<td>${money(v)}</td>`;
     const rows = PLAN.map(p => `<tr><th scope="row">${p.t}</th>${cell(a, p, p.today)}${cell(b, p, p.contract)}</tr>`).join("");
     show(`<h1 class="sh">Your two harvests</h1>
-      <p>In 2026 you ${what(a)}: ${signed(balance(a))}. In 2027, with the contract, you ${what(b)}: ${signed(balance(b))}.</p>
+      <p class="key">Under today’s rules, burning is the cheapest choice. With the contract, keeping the field clean pays more.</p>
+      <p>In 2026 you ${what(a)}: ${money(balance(a))}. In 2027 you ${what(b)}: ${money(balance(b))}.</p>
       <div class="table"><table>
         <caption>What each way of clearing ${N.acres} acres leaves you with</caption>
         <thead><tr><th scope="col">Choice</th><th scope="col">Today’s rules</th><th scope="col">With the contract</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
-      <p>Under today’s rules, burning is the cheapest way to clear the field, and a clean field earns nothing. With the contract, both ways of keeping the field clean leave you better off than burning.</p>
-      <p>Smoke from Punjab’s fields drifts across north India. On our estimate from Lan and colleagues’ model, every 125 acres that stop burning avert about one early death a year in India: roughly one for every 30 farms like yours.</p>
-      <p>The contract builds on a randomised trial in 171 Punjab villages in 2019. Contracts that paid part of the money up front reduced burning; contracts that paid only after the check had no measurable effect.</p>
-      <p>Punjab pays the whole contract in 2027. From 2028, if villages in the contract burn at least 5 percentage points less than villages still waiting to join, the Centre pays ₹1,500 and Delhi ₹500 of each ₹2,000, only for certified clean acres.</p>
+      <p>Every 125 acres that stop burning avert about ${B("one early death a year")} in India, on our estimate: roughly one for every 30 farms like yours.</p>
+      <p>A 2019 trial in 171 Punjab villages found that paying part of the money up front reduced burning, while paying only after the check did not.</p>
+      <p>Punjab pays the contract in 2027. From 2028, if villages in the contract burn at least 5 percentage points less than villages waiting to join, the Centre pays ₹1,500 and Delhi ₹500 of each ₹2,000, for certified clean acres only.</p>
       <p class="line">Clean fields pay.</p>
       <p class="actions"><a class="go" href="../">Read the policy brief</a><button class="again" type="button" data-go="again">Play again</button></p>
       <p class="share"><a id="wa" href="https://wa.me/" target="_blank" rel="noopener">Share on WhatsApp</a><button type="button" data-go="copy">Copy the link</button><span id="copied" role="status"></span></p>
@@ -570,6 +590,8 @@
     catch (e) { out.textContent = LINK; }
   }
 
+  const sources = document.querySelector("#sources details");
+  document.querySelectorAll('a[href="#sources"]').forEach(a => a.addEventListener("click", () => { if (sources) sources.open = true; }));
   document.documentElement.classList.add("js");
   title();
 })();

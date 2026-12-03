@@ -98,7 +98,7 @@ To look at it locally: `python3 -m http.server 8000`, then open http://localhost
 `data/claims-register.csv` lists every number and finding on the page with its source, the page or table it
 comes from, the type of evidence and when it was checked (26 November to 1 December 2026). Figure 3 and the baler figure are
 recomputed from the CEEW survey microdata; the cost figures are taken from the group’s cost-benefit note.
-Rows 71 to 88 cover the game: each price, delay, fine and survey share it uses, and the balance of every choice.
+Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, and the balance of every choice.
 
 ## Layout
 
@@ -131,7 +131,7 @@ Rows 71 to 88 cover the game: each price, delay, fine and survey share it uses, 
 - Sources, places and dates used by the pipeline: `pipeline/config.py`.
 - Game: numbers at the top of `play/play.js`, text in the same file, sources at the foot of `play/index.html`.
   After a change, raise the `?v=` number on `play.css` and `play.js` in `play/index.html` so browsers fetch the new files,
-  update the claims register (rows 71 to 88) and, if the farm or the prices change, run `python tools/game_card.py`.
+  update the claims register (rows 71 to 89) and, if the farm or the prices change, run `python tools/game_card.py`.
 
 ## The pipeline
 

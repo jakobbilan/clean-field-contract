@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../fonts/stix-two-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/fira-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="play.css?v=5">
+<link rel="stylesheet" href="play.css?v=8">
 </head>
 <body class="at-title">
 <header class="top"><a href="../">The Clean Field Contract</a><a href="#sources">Sources</a></header>
@@ -42,10 +42,12 @@
     <section class="account" id="account" aria-labelledby="acct-h"></section>
   </div>
 </div>
+<section class="moneybar" id="moneybar" aria-label="Your balance"></section>
 <p class="sr-only" id="live" aria-live="polite"></p>
 
 <footer class="notes" id="sources">
-  <h2>Where the numbers come from</h2>
+  <details>
+  <summary>Sources and notes</summary>
   <p>Amounts are in rupees for a farm of 4 acres. The farm, its dates and the baler’s delay are an example, and each outcome shown is the most likely one rather than a random draw.</p>
   <ol>
     <li>Super Seeder: ₹2,200 an acre, the median price farmers paid to hire one with a tractor in the 2022 season. Our calculation from the microdata of the Council on Energy, Environment and Water’s survey of 1,478 Punjab farmers (<a href="https://www.ceew.in/publications/how-can-punjab-adopt-crop-residue-management-methods-and-tackle-paddy-stubble-burning">Kemanth, Singh and Ignatious 2024</a>). The same data give the reasons for burning (611 farmers who burned and answered, unweighted, more than one reason allowed), the 568 of 616 burners who said farmers should stop, the 428 who burned only the loose straw, and the 147 of 310 Super Seeder renters who burned the loose straw first.</li>
@@ -57,9 +59,11 @@
     <li>Checks: Sentinel-2 photographs Punjab about every five days (<a href="https://www.ceew.in/sites/default/files/ceew-improving-crop-residue-burning-monitoring-satellite-imagery.pdf">CEEW 2026</a>).</li>
     <li>The trial: Jack, Jayachandran, Kala and Pande (2025), Money (not) to burn, <i>American Economic Review: Insights</i> 7(1), 39–55, Table 1 (<a href="https://doi.org/10.1257/aeri.20230431">doi.org/10.1257/aeri.20230431</a>).</li>
     <li>Lives: Lan and colleagues estimate 380 early deaths a year in India for each 1% cut in Punjab’s post-monsoon burning (<a href="https://doi.org/10.1038/s41467-022-34093-z">Lan et al. 2022</a>). Spread over the 19.17 lakh hectares that burned in 2024, that is one death for every 125 acres; our calculation, as in the brief.</li>
+    <li>Rice: about 30 quintals of paddy an acre (Kemanth, Singh and Ignatious 2024, as used by Gandhi 2025, note 4), sold at the support price for 2026–27 of ₹2,441 a quintal (<a href="https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2260618">Cabinet decision of 13 May 2026</a>): about ₹2.9 lakh for 4 acres. It is the same whatever happens to the straw, so the account leaves it out.</li>
   </ol>
+  </details>
   <p>Made by Elchin Abbasov, Jakob Bilan, Timeo Goncalves, Narmin Isgandarli, Jack King, Ann Mary Philip and Cosimo Zatti, School of Public Policy, London School of Economics and Political Science. The views are their own. Typefaces: STIX Two Text and Fira Sans (SIL Open Font Licence).</p>
 </footer>
-<script src="play.js?v=5"></script>
+<script src="play.js?v=8"></script>
 </body>
 </html>
