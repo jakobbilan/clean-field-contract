@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Would you burn it? A game on Punjab’s rice straw</title>
+<meta name="description" content="Farm 4 acres in Punjab for two harvests and decide what to do with the rice straw: first under today’s rules, then with the Clean Field Contract. About 3 minutes.">
+<meta name="author" content="Elchin Abbasov, Jakob Bilan, Timeo Goncalves, Narmin Isgandarli, Jack King, Ann Mary Philip, Cosimo Zatti">
+<meta property="og:title" content="Would you burn it?">
+<meta property="og:description" content="Farm 4 acres in Punjab for two harvests and decide what to do with the rice straw. About 3 minutes.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jakobbilan.github.io/clean-field-contract/play/">
+<meta property="og:image" content="https://jakobbilan.github.io/clean-field-contract/play/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Would you burn it? Four plots of rice straw seen from above, one of them burning.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://jakobbilan.github.io/clean-field-contract/play/">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/stix-two-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/fira-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="play.css">
+</head>
+<body class="at-title">
+<header class="top"><a href="../">The Clean Field Contract</a><a href="#sources">Sources</a></header>
+<div class="game">
+  <main class="story" id="story">
+    <h1>Would you burn it?</h1>
+    <noscript><p>This game needs JavaScript. The policy brief sets out the same choice in text: <a href="../#why">farmers burn because it is quick and cheap</a>.</p></noscript>
+  </main>
+  <div class="farm">
+    <section class="farm-top" id="farm-top" aria-label="Your farm"></section>
+    <section class="account" id="account" aria-labelledby="acct-h"></section>
+  </div>
+</div>
+<p class="sr-only" id="live" aria-live="polite"></p>
+
+<footer class="notes" id="sources">
+  <h2>Where the numbers come from</h2>
+  <p>Amounts are in rupees for a farm of 4 acres. The farm, its dates and the baler’s delay are an example, and each outcome shown is the most likely one rather than a random draw.</p>
+  <ol>
+    <li>Super Seeder: ₹2,200 an acre, the median price farmers paid to hire one with a tractor in the 2022 season. Our calculation from the microdata of the Council on Energy, Environment and Water’s survey of 1,478 Punjab farmers (<a href="https://www.ceew.in/publications/how-can-punjab-adopt-crop-residue-management-methods-and-tackle-paddy-stubble-burning">Kemanth, Singh and Ignatious 2024</a>). The same data give the reasons for burning (611 farmers who burned and answered, unweighted, more than one reason allowed), the 568 of 616 burners who said farmers should stop, the 428 who burned only the loose straw, and the 147 of 310 Super Seeder renters who burned the loose straw first.</li>
+    <li>Zero-till drill: ₹800 an acre with tractor and operator, the hire rate fixed by Punjab’s Department of Agriculture and Farmers Welfare, as reported by CEEW (<a href="https://www.ceew.in/node/4668">Jain, Kemanth and Sarao 2025</a>, Table 8). The same report found that some hire centres charge up to ₹200 an acre more to work a field that has not been burned, and that aggregators often leave straw to dry for 3 to 5 days before baling it. Farmers who till several times after a fire pay more, ₹1,200 to ₹4,800 an acre (Gupta et al. 2026, p. 11), so for them the extra cost of a seeder is smaller.</li>
+    <li>Balers: 69% of the farmers who sent their straw off the field gave it away, 28% paid to have it cleared, and 15% said it was collected late (Kemanth, Singh and Ignatious 2024).</li>
+    <li>Late sowing: a week’s delay costs about 1.5 quintals of wheat an acre, against an average yield of 22 (<a href="https://piyushgandhi1210.github.io/files/Piyush_Job_Market_Paper.pdf">Gandhi 2025</a>, p. 8, note 2, citing Punjab Agricultural University). Wheat is valued at the support price for 2027–28, ₹2,610 a quintal (<a href="https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2316941">Cabinet decision of 30 September 2026</a>). Sowing 2 days late on 4 acres loses about 1.7 quintals, worth ₹4,474, shown as ₹4,500. A full week’s delay would cost about ₹3,900 an acre, more than the contract’s ₹2,000, so machines that come too late remain a risk for the contract; the policy brief describes the fallback.</li>
+    <li>Fines: ₹10,000 per incident for farmers with 2 acres or more but less than 5 (<a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2071574">G.S.R. 690(E) of 6 November 2024</a>). In 2018–19, the fines collected in Punjab came to ₹29 for each landholding estimated to have burned (<a href="https://www.lse.ac.uk/granthaminstitute/publication/are-crop-residue-burning-bans-effective-evidence-from-india/">Khanna, Mahajan and Ramanujam 2025</a>, Table 2). In 2024 and 2025, more than 90% of large fires in Punjab burned after 3 pm (<a href="https://iforest.global/wp-content/uploads/2025/12/StubbleBurning_StatusReport_2025_Website.pdf">iFOREST 2025</a>).</li>
+    <li>The contract: ₹500 an acre on enrolment and ₹2,000 after a season with no burn scar on any registered plot; no advance the next season after a burn; payment refused only after a second, independent check; appeals within 15 days; a design standard that pays no more than 1 in 10 burnt fields; Punjab pays in 2027, and the Centre and Delhi from 2028. Our proposal, set out in the <a href="../#contract">policy brief</a>.</li>
+    <li>Checks: Sentinel-2 photographs Punjab about every five days (<a href="https://www.ceew.in/sites/default/files/ceew-improving-crop-residue-burning-monitoring-satellite-imagery.pdf">CEEW 2026</a>).</li>
+    <li>The trial: Jack, Jayachandran, Kala and Pande (2025), Money (not) to burn, <i>American Economic Review: Insights</i> 7(1), 39–55, Table 1 (<a href="https://doi.org/10.1257/aeri.20230431">doi.org/10.1257/aeri.20230431</a>).</li>
+    <li>Lives: Lan and colleagues estimate 380 early deaths a year in India for each 1% cut in Punjab’s post-monsoon burning (<a href="https://doi.org/10.1038/s41467-022-34093-z">Lan et al. 2022</a>). Spread over the 19.17 lakh hectares that burned in 2024, that is one death for every 125 acres; our calculation, as in the brief.</li>
+  </ol>
+  <p>Made by Elchin Abbasov, Jakob Bilan, Timeo Goncalves, Narmin Isgandarli, Jack King, Ann Mary Philip and Cosimo Zatti, School of Public Policy, London School of Economics and Political Science. The views are their own. Typefaces: STIX Two Text and Fira Sans (SIL Open Font Licence).</p>
+</footer>
+<script src="play.js"></script>
+</body>
+</html>

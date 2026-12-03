@@ -91,18 +91,22 @@ To look at it locally: `python3 -m http.server 8000`, then open http://localhost
 | Figure 8 | Explorer: acres no longer burnt, deaths averted and public money at any assumed effect |
 | Figure 9 | From notification to statewide payments, with targets and fallbacks |
 | Sharing | WhatsApp and e-mail links, copy link, and a print layout that turns the page into a printable brief |
+| Game | A separate page, `play/`: the player farms 4 acres for two harvests, under today’s rules and then with the contract, and an account shows what each choice costs. Linked from the chapter on why farmers burn and from Media materials |
 
 ## Verification
 
 `data/claims-register.csv` lists every number and finding on the page with its source, the page or table it
 comes from, the type of evidence and when it was checked (26 November to 1 December 2026). Figure 3 and the baler figure are
 recomputed from the CEEW survey microdata; the cost figures are taken from the group’s cost-benefit note.
+Rows 71 to 88 cover the game: each price, delay, fine and survey share it uses, and the balance of every choice.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
 | `index.html` | All text, figure slots and the numbered reference list |
+| `play/index.html`, `play/play.css`, `play/play.js` | The game. Its numbers are set at the top of `play.js`, each with its source; the list of sources is at the foot of `play/index.html` |
+| `play/social-card.png` | The game’s link preview (1200 × 630), made by `tools/game_card.py` |
 | `css/site.css` | Type, colour tokens (light and dark), layout, print styles |
 | `js/site.js` | Map story, data loading, charts, calculator, explorer, sharing |
 | `js/data.js` | Every number behind the figures, each with its source key |
@@ -116,6 +120,7 @@ recomputed from the CEEW survey microdata; the cost figures are taken from the g
 | `pipeline/` | Python, standard library only, with offline tests |
 | `tools/refs.py` | Numbers citations by first appearance and orders the reference list; fails on a missing entry |
 | `tools/figures.mjs` | Rewrites the CSV files from `js/data.js` |
+| `tools/game_card.py` | Draws the game’s link preview (needs Playwright, like `tools/press.py`) |
 | `vendor/`, `fonts/` | D3 7.9.0, topojson-client 3.1.0, STIX Two Text and Fira Sans, with licences |
 
 ## Editing
@@ -124,6 +129,8 @@ recomputed from the CEEW survey microdata; the cost figures are taken from the g
   to the reference list, then run `python3 tools/refs.py`.
 - Numbers: edit `js/data.js`, then run `node tools/figures.mjs`.
 - Sources, places and dates used by the pipeline: `pipeline/config.py`.
+- Game: numbers at the top of `play/play.js`, text in the same file, sources at the foot of `play/index.html`.
+  After a change, update the claims register (rows 71 to 88) and, if the farm or the prices change, run `python tools/game_card.py`.
 
 ## The pipeline
 

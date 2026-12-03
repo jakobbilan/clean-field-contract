@@ -123,6 +123,8 @@ html.js .step.is-active .panel { opacity: 1; }
 .step-summary p { font-size: 1.04rem; line-height: 1.55; margin-bottom: var(--s4); }
 .step-summary p.ask { font-weight: 600; }
 .jump { font-family: var(--sans); font-size: 0.95rem !important; margin-top: var(--s5); }
+.play { font-family: var(--sans); font-size: 1rem; line-height: 1.5; color: var(--ink-2); margin-top: var(--s5); }
+.play a { font-weight: 600; color: var(--ink); }
 .has-data, .has-wind, .has-hls { display: none; }
 html:not(.scars-ready) .step-scars { display: none !important; }
 .live-ready .has-data, .wind-ready .has-wind, .hls-ready .has-hls { display: block; }
@@ -354,6 +356,7 @@ table.terms tr:last-child th, table.terms tr:last-child td { border-bottom: 1px 
 .media-summary { display: grid; grid-template-columns: 9.5rem 1fr; gap: var(--s5); align-items: start; margin-top: var(--s3); }
 .media-summary img { width: 100%; height: auto; display: block; border: 1px solid var(--rule); }
 .media-summary p { font-size: 1.02rem; line-height: 1.5; }
+.media-summary.wide { grid-template-columns: 15rem 1fr; }
 .media-list { list-style: none; padding: 0; margin: var(--s4) auto 0 !important; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6) var(--s5); }
 .media-list li { margin: 0; }
 .media-list img { width: 100%; height: auto; display: block; border: 1px solid var(--rule-2); background: #fff; }
@@ -409,6 +412,7 @@ table.terms tr:last-child th, table.terms tr:last-child td { border-bottom: 1px 
   .live.two .live-grid { grid-template-columns: minmax(0, 1fr); }
   .media-list { grid-template-columns: 1fr; }
   .media-summary { grid-template-columns: 6.5rem 1fr; gap: var(--s4); }
+  .media-summary.wide { grid-template-columns: 1fr; }
   .timeline li, .route li { grid-template-columns: 1fr; padding-left: var(--s6); }
   .timeline li::before, .route li::before { left: 0; }
   .timeline li:not(:last-child)::after, .route li:not(:last-child)::after { left: 5px; }
@@ -435,7 +439,7 @@ table.terms tr:last-child th, table.terms tr:last-child td { border-bottom: 1px 
 @media print {
   :root { --page: #ffffff; --ink: #000; --ink-2: #333; --ink-3: #555; }
   body { background: #fff; font-size: 10.5pt; }
-  .stage, .skip, .share, .jump, .calc-row, .has-data, .has-wind, .has-hls, .live, .cover, .cover-credit, .step-scars { display: none !important; }
+  .stage, .skip, .share, .jump, .play, .calc-row, .has-data, .has-wind, .has-hls, .live, .cover, .cover-credit, .step-scars { display: none !important; }
   .scrolly { display: block; }
   .steps { padding: 0; }
   .step { min-height: 0 !important; display: block; padding: 0 0 0.6rem; }
