@@ -91,7 +91,7 @@ To look at it locally: `python3 -m http.server 8000`, then open http://localhost
 | Figure 8 | Explorer: acres no longer burnt, deaths averted and public money at any assumed effect |
 | Figure 9 | From notification to statewide payments, with targets and fallbacks |
 | Sharing | WhatsApp and e-mail links, copy link, and a print layout that turns the page into a printable brief |
-| Game | A separate page, `play/`: the player farms 4 acres for two harvests, under today’s rules and then with the contract, and an account shows what each choice costs. A progress line names each step; on phones the bar at the foot of the screen holds the balance and the next step. The game ends on one screen that sums up both harvests, with confetti if the 2027 field stays clean and drifting smoke if it burns (both off when the reader asks for less motion). Linked from the chapter on why farmers burn and from Media materials |
+| Game | A separate page, `play/`: the player farms 4 acres for two harvests, under today’s rules and then with the contract, and an account shows what each choice costs. A progress line names each step; on phones the bar at the foot of the screen holds the balance and the next step. The game ends on one screen that sums up both harvests. Each win or failure plays a full-screen effect: confetti for the right guess and fireworks with confetti at a clean end; leaves on a breeze for a clean 2026 field; coins for the advance and for the December payment; ash and a shudder for a wrong guess; smoke, embers and a red glow when a field burns; a red stamp when the December check refuses payment. The field shows a night burn with embers, machine dust, bales that pop up and a satellite crossing during the check. All motion is off when the reader asks for less. Linked from the chapter on why farmers burn and from Media materials |
 
 ## Verification
 
@@ -116,7 +116,7 @@ Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, 
 | `data/claims-register.csv` | Source, locator and check date for every claim on the page |
 | `data/*.json` | Written by the pipeline: `assets.json`, `windfield.json`, `live.json`, `fires-<season>.json`, `burnt.json` |
 | `assets/` | Satellite images and the photograph, downloaded by the pipeline; `assets/burn/` holds one burn-scar image per season |
-| `icon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The page icon: a red dot (lighter on dark browser themes) |
+| `icon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The page icon: a dark red dot |
 | `pipeline/` | Python, standard library only, with offline tests |
 | `tools/refs.py` | Numbers citations by first appearance and orders the reference list; fails on a missing entry |
 | `tools/figures.mjs` | Rewrites the CSV files from `js/data.js` |
