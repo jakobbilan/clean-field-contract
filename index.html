@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/stix-two-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fira-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=20261206-3">
+<link rel="stylesheet" href="css/site.css?v=20261206-4">
 </head>
 <body>
 <a class="skip" href="#counts">Skip the map</a>
@@ -125,7 +125,7 @@
   <figure class="fig wide" id="fig-counts">
     <h3><span class="fn">Figure 1</span>Fire counts fell sharply after 2021 while the mapped burnt area stayed high</h3>
     <p class="fig-sub">Punjab, rice-harvest season. Left: official fire counts, 15 September to 30 November. Right: burnt area from three satellite estimates, in lakh hectares (1 lakh hectares is 1,000 km²).</p>
-    <div class="chart fire" data-chart="counts" role="img" aria-label="Official fire counts: 83,002 in 2020, 71,304 in 2021, 49,922 in 2022, 36,663 in 2023, 10,909 in 2024, 5,114 in 2025 and 7,206 in 2026. Burnt area from the Punjab Remote Sensing Centre: 15.5 lakh hectares in 2021, 19.1 in 2023 and 19.2 in 2024. From iFOREST: 31.4 in 2022 and about 20 in 2025."></div>
+    <div class="chart" data-chart="counts" role="img" aria-label="Official fire counts: 83,002 in 2020, 71,304 in 2021, 49,922 in 2022, 36,663 in 2023, 10,909 in 2024, 5,114 in 2025 and 7,206 in 2026. Burnt area from the Punjab Remote Sensing Centre: 15.5 lakh hectares in 2021, 19.1 in 2023 and 19.2 in 2024. From iFOREST: 31.4 in 2022 and about 20 in 2025."></div>
     <p class="fig-notes">Our estimate applies one method to every season: the share of Punjab’s land on which weekly Sentinel-2 composites show a burn scar at least once between 15 September and 30 November, times the land area; an open circle marks a season still running. iFOREST maps all cropland burnt in the kharif season on Sentinel-2 images, and its 2025 figure uses images up to 27 November 2025. The Punjab Remote Sensing Centre figures are the state’s own estimates of the area under farm fires. Our estimate misses fields burnt and tilled between clear images, so it is lower than the other two and varies more from season to season. The three methods differ, so compare each series over time rather than their levels.</p>
     <p class="fig-source">Sources: fire counts, Ministry of Environment, Forest and Climate Change and state figures as reported<sup class="refs"><a href="#r-pib2023">11</a><a href="#r-pib2022">2</a><a href="#r-air2025">12</a><a href="#r-trib2025">3</a><a href="#r-dd2026">5</a></sup>; burnt area, our analysis of Copernicus Sentinel-2 images,<sup class="refs"><a href="#r-cdse">15</a><a href="#r-naeher2025">16</a></sup> the Punjab Remote Sensing Centre as reported<sup class="refs"><a href="#r-ht2022">19</a><a href="#r-newsdrum2025">20</a></sup> and iFOREST.<sup class="refs"><a href="#r-iforest2025">4</a></sup> <a class="data-link" href="data/figures/fig1-counts-burnt-area.csv" download>Data (CSV)</a><span class="s2-data" hidden> <a class="data-link" href="data/figures/burnt-land-sentinel2.csv" download>Sentinel-2 estimate by district (CSV)</a></span></p>
   </figure>
@@ -137,7 +137,7 @@
   <figure class="fig wide" id="fig-clock">
     <h3><span class="fn">Figure 2</span>Most large fires now burn after the satellites that count them have passed</h3>
     <p class="fig-sub">Punjab, local time. Top: the daytime passes of the satellites behind the official count, and the hour at which burning peaked. Bottom: the share of large fires that burned after 15:00.</p>
-    <div class="chart fire" data-chart="clock" role="img" aria-label="The satellites behind the official count pass at 10:30 and 13:30. Burning peaked at about 13:30 in 2020 and at about 17:00 in 2024, after the last pass. In 2021, 3% of large fires burned after 15:00; in 2024 and 2025, more than 90% did."></div>
+    <div class="chart" data-chart="clock" role="img" aria-label="The satellites behind the official count pass at 10:30 and 13:30. Burning peaked at about 13:30 in 2020 and at about 17:00 in 2024, after the last pass. In 2021, 3% of large fires burned after 15:00; in 2024 and 2025, more than 90% did."></div>
     <p class="fig-source">Sources: iFOREST, from observations every 15 minutes by SEVIRI on Meteosat<sup class="refs"><a href="#r-iforest2025">4</a></sup>; Singh et al. (2025), from Meteosat Second Generation observations.<sup class="refs"><a href="#r-singh2025">22</a></sup></p>
   </figure>
 
@@ -150,11 +150,11 @@
     <div class="live-grid">
       <div class="live-part" id="live-fires" hidden>
         <p class="live-k">Fire detections, VIIRS</p>
-        <div class="chart fire" data-chart="live" role="img" aria-label="Cumulative satellite fire detections in Punjab this season compared with last season."></div>
+        <div class="chart" data-chart="live" role="img" aria-label="Cumulative satellite fire detections in Punjab this season compared with last season."></div>
       </div>
       <div class="live-part" id="live-burnt" hidden>
         <p class="live-k">Land with a burn scar, Sentinel-2</p>
-        <div class="chart fire" data-chart="burnt" role="img" aria-label="Share of Punjab’s land with a burn scar on Sentinel-2, week by week, this season compared with last season."></div>
+        <div class="chart" data-chart="burnt" role="img" aria-label="Share of Punjab’s land with a burn scar on Sentinel-2, week by week, this season compared with last season."></div>
       </div>
     </div>
     <p class="fig-notes note-fires" hidden>Fire detections: raw detections by one satellite, VIIRS on NOAA-20, inside Punjab’s boundary, with low-confidence detections removed. The official count combines VIIRS on Suomi NPP with MODIS on Terra and Aqua and filters detections differently.<sup class="refs"><a href="#r-firms">10</a><a href="#r-ceew2025">26</a></sup></p>
@@ -348,7 +348,7 @@
     <a href="press/clean-field-contract-summary.pdf"><img src="press/thumbs/summary.jpg" width="720" height="1018" alt="The one-page summary of the brief" loading="lazy"></a>
     <div>
       <p>The case, a map of the smoke and the season’s wind, the evidence, the proposal, its costs and the five recommendations on one A4 page, with the suggested citation.</p>
-      <p class="media-links"><a href="press/clean-field-contract-summary.pdf" download>PDF, 783 KB</a></p>
+      <p class="media-links"><a href="press/clean-field-contract-summary.pdf" download>PDF, 779 KB</a></p>
     </div>
   </div>
 
@@ -368,7 +368,7 @@
       <li><img src="press/thumbs/02-fire-counts-landscape.jpg" width="720" height="405" alt="Official counts of farm fires in Punjab fell from 71,304 in 2021 to 5,114 in 2025." loading="lazy"><p class="media-cap">Official counts of farm fires in Punjab fell from 71,304 in 2021 to 5,114 in 2025.</p><p class="media-links"><a href="press/key-messages/02-fire-counts-landscape.png" download>Landscape, 111 KB</a><a href="press/key-messages/02-fire-counts-portrait.png" download>Portrait, 111 KB</a></p></li>
       <li><img src="press/thumbs/03-timing-of-fires-landscape.jpg" width="720" height="405" alt="Most large fires now burn after the satellites that count them have passed." loading="lazy"><p class="media-cap">Most large fires now burn after the satellites that count them have passed.</p><p class="media-links"><a href="press/key-messages/03-timing-of-fires-landscape.png" download>Landscape, 123 KB</a><a href="press/key-messages/03-timing-of-fires-portrait.png" download>Portrait, 126 KB</a></p></li>
       <li><img src="press/thumbs/04-trial-result-landscape.jpg" width="720" height="405" alt="Paying farmers not to burn reduced burning when part of the money came up front." loading="lazy"><p class="media-cap">Paying farmers not to burn reduced burning when part of the money came up front.</p><p class="media-links"><a href="press/key-messages/04-trial-result-landscape.png" download>Landscape, 138 KB</a><a href="press/key-messages/04-trial-result-portrait.png" download>Portrait, 136 KB</a></p></li>
-      <li><img src="press/thumbs/05-the-proposal-landscape.jpg" width="720" height="405" alt="The proposal: ₹2,500 an acre for a paddy field left unburnt, ₹500 of it at enrolment." loading="lazy"><p class="media-cap">The proposal: ₹2,500 an acre for a paddy field left unburnt, ₹500 of it at enrolment.</p><p class="media-links"><a href="press/key-messages/05-the-proposal-landscape.png" download>Landscape, 141 KB</a><a href="press/key-messages/05-the-proposal-portrait.png" download>Portrait, 138 KB</a></p></li>
+      <li><img src="press/thumbs/05-the-proposal-landscape.jpg" width="720" height="405" alt="The proposal: ₹2,500 an acre for a paddy field left unburnt, ₹500 of it at enrolment." loading="lazy"><p class="media-cap">The proposal: ₹2,500 an acre for a paddy field left unburnt, ₹500 of it at enrolment.</p><p class="media-links"><a href="press/key-messages/05-the-proposal-landscape.png" download>Landscape, 142 KB</a><a href="press/key-messages/05-the-proposal-portrait.png" download>Portrait, 139 KB</a></p></li>
       <li><img src="press/thumbs/06-what-has-to-happen-landscape.jpg" width="720" height="405" alt="Punjab can notify the Clean Field Contract in December 2026." loading="lazy"><p class="media-cap">Punjab can notify the Clean Field Contract in December 2026.</p><p class="media-links"><a href="press/key-messages/06-what-has-to-happen-landscape.png" download>Landscape, 129 KB</a><a href="press/key-messages/06-what-has-to-happen-portrait.png" download>Portrait, 129 KB</a></p></li>
   </ol>
 
@@ -381,7 +381,7 @@
       <li><img src="press/thumbs/figure-4-what-has-been-tried.jpg" width="720" height="760" alt="Figure 4. What has been tried, 2015 to 2026" loading="lazy"><p class="media-cap">Figure 4. What has been tried, 2015 to 2026</p><p class="media-links"><a href="press/figures/figure-4-what-has-been-tried.png" download>PNG, 334 KB</a></p></li>
       <li><img src="press/thumbs/figure-5-trial-results.jpg" width="720" height="468" alt="Figure 5. Results of the 2019 trial" loading="lazy"><p class="media-cap">Figure 5. Results of the 2019 trial</p><p class="media-links"><a href="press/figures/figure-5-trial-results.png" download>PNG, 156 KB</a></p></li>
       <li><img src="press/thumbs/figure-7-who-pays.jpg" width="720" height="419" alt="Figure 7. Who pays for each enrolled acre" loading="lazy"><p class="media-cap">Figure 7. Who pays for each enrolled acre</p><p class="media-links"><a href="press/figures/figure-7-who-pays.png" download>PNG, 131 KB</a></p></li>
-      <li><img src="press/thumbs/figure-8-effect-at-central-assumption.jpg" width="720" height="656" alt="Figure 8. What the contract achieves at our central assumption" loading="lazy"><p class="media-cap">Figure 8. What the contract achieves at our central assumption</p><p class="media-links"><a href="press/figures/figure-8-effect-at-central-assumption.png" download>PNG, 295 KB</a></p></li>
+      <li><img src="press/thumbs/figure-8-effect-at-central-assumption.jpg" width="720" height="656" alt="Figure 8. What the contract achieves at our central assumption" loading="lazy"><p class="media-cap">Figure 8. What the contract achieves at our central assumption</p><p class="media-links"><a href="press/figures/figure-8-effect-at-central-assumption.png" download>PNG, 294 KB</a></p></li>
       <li><img src="press/thumbs/figure-9-route-to-statewide-payments.jpg" width="720" height="1785" alt="Figure 9. Route to statewide payments, with targets and fallbacks" loading="lazy"><p class="media-cap">Figure 9. Route to statewide payments, with targets and fallbacks</p><p class="media-links"><a href="press/figures/figure-9-route-to-statewide-payments.png" download>PNG, 830 KB</a></p></li>
   </ol>
 
@@ -463,7 +463,7 @@
 <script src="vendor/topojson-client-3.1.0.min.js"></script>
 <script src="js/geo.js"></script>
 <script src="js/india.js"></script>
-<script src="js/data.js?v=20261206-3"></script>
-<script src="js/site.js?v=20261206-3"></script>
+<script src="js/data.js?v=20261206-4"></script>
+<script src="js/site.js?v=20261206-4"></script>
 </body>
 </html>

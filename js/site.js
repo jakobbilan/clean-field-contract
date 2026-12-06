@@ -346,7 +346,7 @@
     wctx.setLineDash([]);
     wctx.globalAlpha = 0.6; wctx.lineWidth = 3.6; wctx.strokeStyle = onSat ? 'rgba(6, 10, 12, 0.5)' : tok('--halo');
     wctx.beginPath(); lines.forEach(path); wctx.stroke();
-    wctx.globalAlpha = 0.85; wctx.strokeStyle = onSat ? '#eaf4f9' : tok('--wind');
+    wctx.globalAlpha = 0.85; wctx.strokeStyle = onSat ? '#eef1f1' : tok('--wind');
     if (!reduceMotion) { wctx.setLineDash([7, 11]); wctx.lineDashOffset = -wind.dash; }
     lines.forEach(function (l, j) { wctx.lineWidth = wind.widths[j]; wctx.beginPath(); path(l); wctx.stroke(); });
     wctx.setLineDash([]); wctx.globalAlpha = 0.9; wctx.lineWidth = 1.3;

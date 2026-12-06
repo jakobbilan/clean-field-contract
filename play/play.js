@@ -87,8 +87,8 @@
   const scene = (() => {
     const svg = $("f-svg"), g = $("f-g");
     const S = 120, H = 124, O = [[-H, -H], [H - S, -H], [-H, H - S], [H - S, H - S]], RF = [0.22, 0.5, 0.78], RF7 = [0.08, 0.22, 0.36, 0.5, 0.64, 0.78, 0.92];
-    const LOOK = { ripe: ["#c7a646", "#a5862f"], straw: ["#d8b763", "#b98f3b"], stubble: ["#cdb67a", "#bfa363"], stubAsh: ["#cdb67a", "#3a3734"], ash: ["#33312e", "#4e4a45"],
-                   soil: ["#7a5a3e", null], partial: ["#7a5a3e", "#3a3734"], paddy: ["#5e8f46", "#4a7a37"] };
+    const LOOK = { ripe: ["#cbbf9f", "#a99d7f"], straw: ["#d3c7a8", "#ad9f7e"], stubble: ["#cfc4aa", "#b9ad91"], stubAsh: ["#cfc4aa", "#3a3734"], ash: ["#33312e", "#4e4a45"],
+                   soil: ["#8a7f72", null], partial: ["#8a7f72", "#3a3734"], paddy: ["#a9aa9e", "#8d8f82"] };
     const FINAL = { ripe: ["ripe", false], straw: ["straw", false], paddy: ["paddy", false], "burnt-sown": ["ash", true], "partial-sown": ["partial", true],
                     seeded: ["soil", true], "baled-sown": ["stubble", true] };
     const WORDS = { ripe: "rice ready for harvest", straw: "straw lying in rows after the harvest", paddy: "rice growing", "burnt-sown": "burnt black, with wheat sown",
@@ -122,30 +122,30 @@
         const y = y0 + (j + 0.5) * S / 9;
         if (y < ya || y >= yb) continue;
         const p = pr(x0 + (i + 0.5) * S / 9, y, 0);
-        s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="1.8" fill="#6aa13f"/>`;
+        s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="1.8" fill="#8a8d80"/>`;
       }
       return s;
     }
     function draw(now) {
       let s = "";
-      if (cam < 1) s += pg([pr(H, -H, 0), pr(H, H, 0), pr(H, H, -12), pr(H, -H, -12)], "#6f5236") + pg([pr(-H, H, 0), pr(H, H, 0), pr(H, H, -12), pr(-H, H, -12)], "#8a6a48");
-      s += pg([pr(-H, -H, 0), pr(H, -H, 0), pr(H, H, 0), pr(-H, H, 0)], "#e3ddce");
+      if (cam < 1) s += pg([pr(H, -H, 0), pr(H, H, 0), pr(H, H, -12), pr(H, -H, -12)], "#7c7064") + pg([pr(-H, H, 0), pr(H, H, 0), pr(H, H, -12), pr(-H, H, -12)], "#94897c");
+      s += pg([pr(-H, -H, 0), pr(H, -H, 0), pr(H, H, 0), pr(-H, H, 0)], "#e4e0d8");
       for (const p of plots) { const yf = p.o[1] + p.u * S; s += region(p.o, p.o[1], yf, p.to, p.st) + region(p.o, yf, p.o[1] + S, p.from, p.sf); }
-      for (const b of bales) if (b.on) s += `<g opacity="${(1 - lift / 40).toFixed(2)}">` + box(b.x - 6, b.y - 4, b.x + 6, b.y + 4, 7, "#dcb35c", "#9c7a32", "#b48d3e", lift) + "</g>";
+      for (const b of bales) if (b.on) s += `<g opacity="${(1 - lift / 40).toFixed(2)}">` + box(b.x - 6, b.y - 4, b.x + 6, b.y + 4, 7, "#d6cbb0", "#a99c7e", "#bcb093", lift) + "</g>";
       if (mach) {
         const { x, y, kind } = mach, cx = x + S / 2;
         if (kind === "combine") {
-          s += box(cx - 15, y - 34, cx + 15, y - 4, 16, "#3d7a56", "#1f4f36", "#2c6346") + box(cx - 8, y - 16, cx + 8, y - 6, 9, "#e7e2d6", "#9aa0a3", "#b8bdc0", 16) +
+          s += box(cx - 15, y - 34, cx + 15, y - 4, 16, "#4a4f52", "#2f3437", "#3d4245") + box(cx - 8, y - 16, cx + 8, y - 6, 9, "#e7e2d6", "#9aa0a3", "#b8bdc0", 16) +
                box(x + 4, y - 3, x + S - 4, y + 4, 6, "#9aa0a3", "#5d6367", "#7a8186");
         } else {
-          s += kind === "seeder" ? box(x + 6, y - 4, x + S - 6, y + 3, 5, "#7a8186", "#4a4f52", "#5d6367") : box(cx - 12, y - 16, cx + 12, y + 2, 11, "#d9b25a", "#9c7a32", "#b48d3e");
-          s += box(cx - 10, y + 5, cx + 10, y + 29, 12, "#3d7a56", "#1f4f36", "#2c6346") + box(cx - 7, y + 15, cx + 7, y + 27, 9, "#e7e2d6", "#9aa0a3", "#b8bdc0", 12);
+          s += kind === "seeder" ? box(x + 6, y - 4, x + S - 6, y + 3, 5, "#7a8186", "#4a4f52", "#5d6367") : box(cx - 12, y - 16, cx + 12, y + 2, 11, "#c9c1ae", "#9a917f", "#ada593");
+          s += box(cx - 10, y + 5, cx + 10, y + 29, 12, "#4a4f52", "#2f3437", "#3d4245") + box(cx - 7, y + 15, cx + 7, y + 27, 9, "#e7e2d6", "#9aa0a3", "#b8bdc0", 12);
         }
       }
       if (fire) for (const p of plots) if (p.u > 0 && p.u < 1) for (const f of RF) {
         const [px, py] = pr(p.o[0] + f * S, p.o[1] + p.u * S, 0), h = (11 + 6 * Math.random()) * (1 - cam) + 3;
-        s += `<path d="M${f1(px - 5)} ${f1(py)}Q${f1(px - 4)} ${f1(py - h * 0.5)} ${f1(px)} ${f1(py - h)}Q${f1(px + 4)} ${f1(py - h * 0.5)} ${f1(px + 5)} ${f1(py)}Z" fill="#ff8f45"/>` +
-             `<path d="M${f1(px - 2.5)} ${f1(py)}Q${f1(px - 2)} ${f1(py - h * 0.3)} ${f1(px)} ${f1(py - h * 0.55)}Q${f1(px + 2)} ${f1(py - h * 0.3)} ${f1(px + 2.5)} ${f1(py)}Z" fill="#ffd27a"/>`;
+        s += `<path d="M${f1(px - 5)} ${f1(py)}Q${f1(px - 4)} ${f1(py - h * 0.5)} ${f1(px)} ${f1(py - h)}Q${f1(px + 4)} ${f1(py - h * 0.5)} ${f1(px + 5)} ${f1(py)}Z" fill="#e2602b"/>` +
+             `<path d="M${f1(px - 2.5)} ${f1(py)}Q${f1(px - 2)} ${f1(py - h * 0.3)} ${f1(px)} ${f1(py - h * 0.55)}Q${f1(px + 2)} ${f1(py - h * 0.3)} ${f1(px + 2.5)} ${f1(py)}Z" fill="#f6b48c"/>`;
       }
       for (const q of puffs) { const t = (now - q.t0) / q.life; if (t < 1) s += `<circle cx="${f1(q.x + q.dx * t)}" cy="${f1(q.y - 8 + q.dy * t)}" r="${f1(q.r0 + (q.r1 - q.r0) * t)}" fill="#8c8c8c" opacity="${(q.a * (1 - t)).toFixed(2)}"/>`; }
       if (scan >= 0) { const a = pr(-H, -H, 0), b = pr(H, H, 0), y = a[1] + scan * (b[1] - a[1]); s += `<rect x="${f1(a[0])}" y="${f1(y - 1.5)}" width="${f1(b[0] - a[0])}" height="3" fill="#ffffff" opacity="0.9"/>`; }
@@ -291,7 +291,7 @@
       paint();
     }, ms / (to - from));
   }
-  function pulse(el, value, num) {          // the balance flashes green when money comes in, red when it goes out
+  function pulse(el, value, num) {          // the balance flashes grey when money comes in, red when it goes out
     if (el.dataset.v && el.dataset.v !== value && !reduce) {
       el.classList.remove("new", "down"); void el.offsetWidth;
       el.classList.add("new"); if (num < +el.dataset.n) el.classList.add("down");
@@ -645,7 +645,7 @@
     const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
     const dark = css.getPropertyValue("color-scheme").trim() === "dark";
     const t0 = performance.now(), life = won ? 3400 : 3800;
-    const pal = [col("--accent"), col("--green-2"), col("--straw"), col("--straw-row"), col("--crop")];
+    const pal = [col("--accent"), col("--red"), col("--red-2"), col("--straw"), col("--ink-3")];
     const parts = won
       ? Array.from({ length: 160 }, (_, i) => {
           const left = i % 2 === 0, a = (left ? -62 : -118) * Math.PI / 180 + (Math.random() - 0.5) * 0.55, v = 0.55 + Math.random() * 0.45;

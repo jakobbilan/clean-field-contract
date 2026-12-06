@@ -33,24 +33,18 @@
   --land: #c9d2d0;
   --india: #dfe5e3;
   --land-line: #8f9c9c;
-  --river: #6f93a8;
-  --wind: #29475a;
-  /* One pair of colours: red for fire and burning, green for clean fields and the contract.
-     The green is the complement of the fire red, and the two differ in lightness so that they stay apart
-     for readers with red-green colour blindness. */
+  --river: #6e7a7f;
+  --wind: #3a4245;
+  /* one colour: the red of the fires, from a pale tint to a deep red, with neutral greys for everything else */
   --red-1: #fbe8de;
   --red-2: #f3c6ad;
   --red-3: #e07a4c;
   --red: #c8501f;
   --red-5: #8f2e12;
   --red-soft: rgba(200, 80, 31, 0.13);
-  --green-1: #e3efea;
-  --green-2: #b5d2c6;
-  --green-3: #5f9683;
-  --accent: #1b5e4b;
-  --green-5: #0e3d30;
-  /* the scale a chart draws with: green by default, red inside .fire (charts about burning) */
-  --k-1: var(--green-1); --k-2: var(--green-2); --k-3: var(--green-3); --k: var(--accent); --k-5: var(--green-5);
+  --accent: #a83f17;           /* links, controls and markers */
+  /* the scale every chart draws with */
+  --k-1: var(--red-1); --k-2: var(--red-2); --k-3: var(--red-3); --k: var(--red); --k-5: var(--red-5);
   --fire-map: #ff8f45;        /* fire detections on satellite images */
   --ash: #efe4d5;             /* burn scars on satellite images */
   --mute: #8b959a;
@@ -58,7 +52,7 @@
   --grid: #e5e9ea;
   --scar: #1f2629;
   --scar-line: #9aa5a6;
-  --focus: #1f5fa8;
+  --focus: #a83f17;
   --halo: rgba(247, 248, 247, 0.92);
   --card: rgba(255, 255, 255, 0.95);
 }
@@ -67,25 +61,23 @@
     color-scheme: dark;
     --haze: #1b2124; --clear: #121719; --panel: #1e2528;
     --ink: #e2e7e6; --ink-2: #b0babd; --ink-3: #8e9a9e; --rule: #3c474b; --rule-2: #2c3538;
-    --map-bg: #161d20; --land: #222d30; --india: #2a3639; --land-line: #55656a; --river: #5c86a0; --wind: #cfe3ee;
-    --red-1: #33241e; --red-2: #5e3424; --red-3: #c2643a; --red: #ff8a4c; --red-5: #ffb48a; --red-soft: rgba(255, 138, 76, 0.18);
-    --accent: #72c4a6; --green-1: #1a2b26; --green-2: #28493f; --green-3: #4e8a74; --green-5: #b2e3d2;
-    --k-1: var(--green-1); --k-2: var(--green-2); --k-3: var(--green-3); --k: var(--accent); --k-5: var(--green-5);
-    --mute: #77838a; --faint: #3d484c; --grid: #283235; --scar: #e6eae9; --scar-line: #5d6b70; --focus: #8ab8ff; --halo: rgba(18, 23, 25, 0.88); --card: rgba(24, 30, 33, 0.94);
+    --map-bg: #161d20; --land: #222d30; --india: #2a3639; --land-line: #55656a; --river: #7d898e; --wind: #dfe4e5;
+    --red-1: #33241e; --red-2: #5e3424; --red-3: #cf7246; --red: #ff8a4c; --red-5: #ffb48a; --red-soft: rgba(255, 138, 76, 0.18);
+    --accent: #ff8a4c;
+    --k-1: var(--red-1); --k-2: var(--red-2); --k-3: var(--red-3); --k: var(--red); --k-5: var(--red-5);
+    --mute: #77838a; --faint: #3d484c; --grid: #283235; --scar: #e6eae9; --scar-line: #5d6b70; --focus: #ff8a4c; --halo: rgba(18, 23, 25, 0.88); --card: rgba(24, 30, 33, 0.94);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --haze: #1b2124; --clear: #121719; --panel: #1e2528;
   --ink: #e2e7e6; --ink-2: #b0babd; --ink-3: #8e9a9e; --rule: #3c474b; --rule-2: #2c3538;
-  --map-bg: #161d20; --land: #222d30; --india: #2a3639; --land-line: #55656a; --river: #5c86a0; --wind: #cfe3ee;
-  --red-1: #33241e; --red-2: #5e3424; --red-3: #c2643a; --red: #ff8a4c; --red-5: #ffb48a; --red-soft: rgba(255, 138, 76, 0.18);
-    --accent: #72c4a6; --green-1: #1a2b26; --green-2: #28493f; --green-3: #4e8a74; --green-5: #b2e3d2;
-    --k-1: var(--green-1); --k-2: var(--green-2); --k-3: var(--green-3); --k: var(--accent); --k-5: var(--green-5);
-  --mute: #77838a; --faint: #3d484c; --grid: #283235; --scar: #e6eae9; --scar-line: #5d6b70; --focus: #8ab8ff; --halo: rgba(18, 23, 25, 0.88); --card: rgba(24, 30, 33, 0.94);
+  --map-bg: #161d20; --land: #222d30; --india: #2a3639; --land-line: #55656a; --river: #7d898e; --wind: #dfe4e5;
+  --red-1: #33241e; --red-2: #5e3424; --red-3: #cf7246; --red: #ff8a4c; --red-5: #ffb48a; --red-soft: rgba(255, 138, 76, 0.18);
+    --accent: #ff8a4c;
+    --k-1: var(--red-1); --k-2: var(--red-2); --k-3: var(--red-3); --k: var(--red); --k-5: var(--red-5);
+  --mute: #77838a; --faint: #3d484c; --grid: #283235; --scar: #e6eae9; --scar-line: #5d6b70; --focus: #ff8a4c; --halo: rgba(18, 23, 25, 0.88); --card: rgba(24, 30, 33, 0.94);
 }
-
-.fire { --k-1: var(--red-1); --k-2: var(--red-2); --k-3: var(--red-3); --k: var(--red); --k-5: var(--red-5); }
 
 *, *::before, *::after { box-sizing: border-box; }
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -184,7 +176,7 @@ html:not(.scars-ready) .step-scars { display: none !important; }
 .on-sat .map .m-pbline, .on-sat .map .m-inline { stroke: #f3f6f5; }
 .on-sat .map .m-districts { stroke: rgba(243, 246, 245, 0.55); }
 .on-sat .map .m-instates, .on-sat .map .m-states { stroke: rgba(243, 246, 245, 0.6); }
-.on-sat .map .m-rivers { stroke: #9cc3db; }
+.on-sat .map .m-rivers { stroke: #d0d6d8; }
 .on-sat .map .m-sixline { stroke: #f3f6f5; stroke-width: 2px; }
 
 
@@ -203,7 +195,7 @@ html:not(.scars-ready) .step-scars { display: none !important; }
 .map-dot { fill: var(--ink); stroke: var(--halo); stroke-width: 1.5px; }
 .on-sat .map-label { fill: #f4f6f5; stroke: rgba(8, 12, 14, 0.78); }
 .on-sat .map-label.small, .on-sat .map-label.district, .on-sat .map-label.country-minor, .on-sat .map-label.state-minor { fill: #e3e8e7; }
-.on-sat .map-label.river, .on-sat .map-label.water { fill: #b9d7e8; }
+.on-sat .map-label.river, .on-sat .map-label.water { fill: #dde2e3; }
 .on-sat .map-dot { fill: #f4f6f5; stroke: rgba(8, 12, 14, 0.8); }
 .grat { stroke: var(--ink-3); stroke-opacity: 0.28; stroke-width: 0.6px; }
 .on-sat .grat { stroke: #ffffff; stroke-opacity: 0.3; }
@@ -354,7 +346,7 @@ table.terms tr:last-child th, table.terms tr:last-child td { border-bottom: 1px 
 .slider-wrap { position: relative; padding-bottom: 3.1rem; }
 .slider-wrap input[type="range"] { display: block; width: 100%; height: 22px; margin: 0; accent-color: var(--accent); }
 .slider-scale { position: absolute; left: 0; right: 0; top: 27px; height: 2.8rem; font-family: var(--sans); font-size: 0.76rem; line-height: 1.25; color: var(--ink-2); }
-.slider-scale .band { position: absolute; top: 0; height: 6px; background: var(--green-1); border-top: 2px solid var(--green-3); }
+.slider-scale .band { position: absolute; top: 0; height: 6px; background: var(--red-1); border-top: 2px solid var(--red-3); }
 .slider-scale .tick { position: absolute; top: 11px; transform: translateX(-50%); text-align: center; white-space: nowrap; }
 .slider-scale .tick::before { content: ""; position: absolute; left: 50%; top: -10px; width: 1px; height: 7px; background: var(--ink-3); }
 .slider-scale .tick b { display: block; color: var(--ink); font-weight: 600; }

@@ -13,10 +13,8 @@
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; }
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-ext-400-normal.woff2") format("woff2"); font-weight: 400 500; unicode-range: U+20B9; }
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-ext-600-normal.woff2") format("woff2"); font-weight: 600; unicode-range: U+20B9; }
-:root { --ink: #1d2327; --ink-2: #48535a; --ink-3: #5b666c; --rule: #d4dada; --accent: #1b5e4b; --accent-soft: rgba(27, 94, 75, 0.12);
-  --deep: #0e3d30; --centre: #5f9683; --delhi: #b5d2c6; --land: #e9eceb; --land-line: #9aa5a5; }
-/* cards about burning use the fire red; the others the green of the contract (the same pair as the brief) */
-#card.fire { --accent: #c8501f; --accent-soft: rgba(200, 80, 31, 0.13); --deep: #8f2e12; }
+:root { --ink: #1d2327; --ink-2: #48535a; --ink-3: #5b666c; --rule: #d4dada; --accent: #c8501f; --accent-soft: rgba(200, 80, 31, 0.13);
+  --deep: #8f2e12; --centre: #e07a4c; --delhi: #f3c6ad; --land: #e9eceb; --land-line: #9aa5a5; }   /* one red scale, as in the brief */
 * { box-sizing: border-box; margin: 0; }
 body { background: #8a9396; }
 #card { position: relative; background: #ffffff; color: var(--ink); overflow: hidden; }
@@ -59,7 +57,7 @@ svg .white { fill: #ffffff; font-weight: 600; }
 (function () {
   var q = new URLSearchParams(location.search), n = +(q.get('n') || 1), f = q.get('f') || 'wide', wide = f !== 'tall', og = f === 'og';
   var card = document.getElementById('card');
-  card.className = (og ? 'og' : wide ? 'wide' : 'tall') + ([1, 2, 3].indexOf(n) >= 0 ? ' fire' : '');
+  card.className = og ? 'og' : wide ? 'wide' : 'tall';
   var W = og ? 470 : wide ? 640 : 920, H = og ? 514 : 560, C = Math.cos(30 * Math.PI / 180);
   var CARDS = {
     0: { s: 'The Clean Field Contract', t: 'A proposal to pay Punjab’s farmers for paddy fields left unburnt',
@@ -182,7 +180,7 @@ svg .white { fill: #ffffff; font-weight: 600; }
       r[1].forEach(function (s) {
         var x0 = x(acc), x1 = x(acc + s[1]) - 3;
         svg.append('rect').attr('x', x0).attr('width', x1 - x0).attr('y', y).attr('height', 64).style('fill', col[s[0]]);
-        var cls = s[0] === 'Delhi' ? 'strong' : 'white';
+        var cls = s[0] === 'Punjab' ? 'white' : 'strong';   // dark labels on the lighter reds
         var lab = t((x0 + x1) / 2, y + 40, s[0] + ' \u20b9' + d3.format(',')(s[1]), cls, 'middle', fs);
         if (lab.node().getComputedTextLength() > x1 - x0 - 16) {          // too narrow for one line: payer above, amount below
           lab.attr('y', y + 28).style('font-size', (fs - 4) + 'px').text(s[0]);

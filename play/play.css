@@ -16,26 +16,26 @@
   --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4.5rem;
   --gutter: clamp(1.25rem, 5vw, 3rem);
   --page: #ffffff; --panel: #f3f5f4; --ink: #1d2327; --ink-2: #48535a; --ink-3: #5b666c; --rule: #bfc8c9; --rule-2: #d4dada;
-  /* red for fire and burning, green for clean fields and gains: the same pair as the policy brief */
-  --accent: #1b5e4b; --green-1: #e3efea; --green-2: #b5d2c6; --green-5: #0e3d30; --focus: #1f5fa8; --gain: #1b5e4b;
+  /* one colour, the red of the fires (as in the policy brief); everything else in neutral tones */
+  --accent: #a83f17; --accent-hover: #8f2e12; --focus: #a83f17; --gain: var(--ink);
   --red: #c8501f; --red-1: #fbe8de; --red-2: #f3c6ad; --loss: #8f2e12;
   /* the field, drawn as a satellite would see it */
-  --bund: #e3ddce; --straw: #d8b763; --straw-row: #b98f3b; --stubble: #cfb880; --soil: #7a5a3e;
-  --shoot: #5f9a3a; --ash: #33312e; --ash-row: #4e4a45; --ember: #ff8f45; --smoke: rgba(150, 150, 150, 0.62);
-  --crop: #5e8f46; --crop-line: #3f6f2f;
+  --bund: #e4e0d8; --straw: #d3c7a8; --straw-row: #ad9f7e; --stubble: #cfc4aa; --soil: #8a7f72;
+  --shoot: #8a8d80; --ash: #33312e; --ash-row: #4e4a45; --ember: #e2602b; --smoke: rgba(150, 150, 150, 0.62);
+  --crop: #a9aa9e; --crop-line: #8d8f82;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --page: #1b2124; --panel: #232b2e; --ink: #e2e7e6; --ink-2: #b0babd; --ink-3: #8e9a9e; --rule: #3c474b; --rule-2: #2c3538;
-    --accent: #72c4a6; --green-1: #1a2b26; --green-2: #28493f; --green-5: #b2e3d2; --focus: #8ab8ff; --bund: #3b3631; --gain: #72c4a6;
+    --accent: #ff8a4c; --accent-hover: #ffa06b; --focus: #ff8a4c; --bund: #3b3631; --gain: var(--ink);
     --red: #ff8a4c; --red-1: #33241e; --red-2: #5e3424; --loss: #ff8a4c;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --page: #1b2124; --panel: #232b2e; --ink: #e2e7e6; --ink-2: #b0babd; --ink-3: #8e9a9e; --rule: #3c474b; --rule-2: #2c3538;
-  --accent: #72c4a6; --green-1: #1a2b26; --green-2: #28493f; --green-5: #b2e3d2; --focus: #8ab8ff; --bund: #3b3631; --gain: #72c4a6;
+  --accent: #ff8a4c; --accent-hover: #ffa06b; --focus: #ff8a4c; --bund: #3b3631; --gain: var(--ink);
     --red: #ff8a4c; --red-1: #33241e; --red-2: #5e3424; --loss: #ff8a4c;
 }
 
@@ -78,7 +78,7 @@ a:hover { text-decoration-color: var(--ink); }
 .progress:empty { display: none; }
 .progress ol { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; list-style: none; margin: 0; padding: 0; max-width: 36rem; }
 .progress li { height: 4px; border-radius: 2px; background: var(--rule-2); }
-.progress li.done { background: var(--green-2); }
+.progress li.done { background: var(--red-2); }
 .progress li.now { background: var(--accent); }
 .progress p { margin: var(--s2) 0 0; font-size: 0.85rem; line-height: 1.35; color: var(--ink-2); }
 .progress p b { font-weight: 600; color: var(--ink); }
@@ -108,7 +108,7 @@ a:hover { text-decoration-color: var(--ink); }
 .choice .s { display: block; font-family: var(--sans); font-size: 0.92rem; line-height: 1.45; color: var(--ink-2); margin-top: 0.2rem; }
 
 .go { display: inline-block; font-family: var(--sans); font-weight: 600; font-size: 1rem; line-height: 1.3; color: var(--page); background: var(--accent); border: 0; border-radius: 3px; padding: 0.8rem 1.3rem; margin-top: var(--s5); cursor: pointer; text-decoration: none; }
-.go:hover { background: var(--green-5); }
+.go:hover { background: var(--accent-hover); }
 .go[disabled] { cursor: default; color: var(--ink-2); background: var(--rule-2); }
 
 .outcome { margin: var(--s5) 0; font-family: var(--sans); font-size: 0.95rem; line-height: 1.4; border-top: 1px solid var(--rule); }
@@ -199,7 +199,7 @@ a:hover { text-decoration-color: var(--ink); }
 .bal.new .num, .moneybar.new .num { animation: flash 1.6s ease-out 1; }
 .bal.new.down .num, .moneybar.new.down .num { animation: flash-down 1.6s ease-out 1; }
 .when .late { color: var(--loss); font-weight: 600; }
-@keyframes flash { from { background: var(--green-1); } to { background: transparent; } }
+@keyframes flash { from { background: var(--rule-2); } to { background: transparent; } }
 @keyframes flash-down { from { background: var(--red-1); } to { background: transparent; } }
 @keyframes drop { from { transform: translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sum { display: flex; justify-content: space-between; font-family: var(--sans); font-weight: 600; font-variant-numeric: tabular-nums; margin: 0; padding-top: 0.5rem; border-top: 1px solid var(--ink); }
