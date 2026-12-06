@@ -35,15 +35,22 @@
   --land-line: #8f9c9c;
   --river: #6f93a8;
   --wind: #29475a;
-  /* the map story keeps the warm colours of the fires; the brief below it is green */
-  --intro: #c8501f;
-  --intro-soft: rgba(200, 80, 31, 0.13);
-  /* one green scale for the brief's figures: pale tints for context, the deepest green for the proposal */
-  --green-1: #e4eee7;
-  --green-2: #b7d0bf;
-  --green-3: #61957a;
-  --accent: #1d5c3f;
-  --green-5: #0f3d29;
+  /* One pair of colours: red for fire and burning, green for clean fields and the contract.
+     The green is the complement of the fire red, and the two differ in lightness so that they stay apart
+     for readers with red-green colour blindness. */
+  --red-1: #fbe8de;
+  --red-2: #f3c6ad;
+  --red-3: #e07a4c;
+  --red: #c8501f;
+  --red-5: #8f2e12;
+  --red-soft: rgba(200, 80, 31, 0.13);
+  --green-1: #e3efea;
+  --green-2: #b5d2c6;
+  --green-3: #5f9683;
+  --accent: #1b5e4b;
+  --green-5: #0e3d30;
+  /* the scale a chart draws with: green by default, red inside .fire (charts about burning) */
+  --k-1: var(--green-1); --k-2: var(--green-2); --k-3: var(--green-3); --k: var(--accent); --k-5: var(--green-5);
   --fire-map: #ff8f45;        /* fire detections on satellite images */
   --ash: #efe4d5;             /* burn scars on satellite images */
   --mute: #8b959a;
@@ -61,7 +68,9 @@
     --haze: #1b2124; --clear: #121719; --panel: #1e2528;
     --ink: #e2e7e6; --ink-2: #b0babd; --ink-3: #8e9a9e; --rule: #3c474b; --rule-2: #2c3538;
     --map-bg: #161d20; --land: #222d30; --india: #2a3639; --land-line: #55656a; --river: #5c86a0; --wind: #cfe3ee;
-    --intro: #ff8a4c; --intro-soft: rgba(255, 138, 76, 0.18); --accent: #76c69a; --green-1: #1c2b23; --green-2: #2a4a38; --green-3: #4f8b69; --green-5: #b4e2c5;
+    --red-1: #33241e; --red-2: #5e3424; --red-3: #c2643a; --red: #ff8a4c; --red-5: #ffb48a; --red-soft: rgba(255, 138, 76, 0.18);
+    --accent: #72c4a6; --green-1: #1a2b26; --green-2: #28493f; --green-3: #4e8a74; --green-5: #b2e3d2;
+    --k-1: var(--green-1); --k-2: var(--green-2); --k-3: var(--green-3); --k: var(--accent); --k-5: var(--green-5);
     --mute: #77838a; --faint: #3d484c; --grid: #283235; --scar: #e6eae9; --scar-line: #5d6b70; --focus: #8ab8ff; --halo: rgba(18, 23, 25, 0.88); --card: rgba(24, 30, 33, 0.94);
   }
 }
@@ -70,9 +79,13 @@
   --haze: #1b2124; --clear: #121719; --panel: #1e2528;
   --ink: #e2e7e6; --ink-2: #b0babd; --ink-3: #8e9a9e; --rule: #3c474b; --rule-2: #2c3538;
   --map-bg: #161d20; --land: #222d30; --india: #2a3639; --land-line: #55656a; --river: #5c86a0; --wind: #cfe3ee;
-  --intro: #ff8a4c; --intro-soft: rgba(255, 138, 76, 0.18); --accent: #76c69a; --green-1: #1c2b23; --green-2: #2a4a38; --green-3: #4f8b69; --green-5: #b4e2c5;
+  --red-1: #33241e; --red-2: #5e3424; --red-3: #c2643a; --red: #ff8a4c; --red-5: #ffb48a; --red-soft: rgba(255, 138, 76, 0.18);
+    --accent: #72c4a6; --green-1: #1a2b26; --green-2: #28493f; --green-3: #4e8a74; --green-5: #b2e3d2;
+    --k-1: var(--green-1); --k-2: var(--green-2); --k-3: var(--green-3); --k: var(--accent); --k-5: var(--green-5);
   --mute: #77838a; --faint: #3d484c; --grid: #283235; --scar: #e6eae9; --scar-line: #5d6b70; --focus: #8ab8ff; --halo: rgba(18, 23, 25, 0.88); --card: rgba(24, 30, 33, 0.94);
 }
+
+.fire { --k-1: var(--red-1); --k-2: var(--red-2); --k-3: var(--red-3); --k: var(--red); --k-5: var(--red-5); }
 
 *, *::before, *::after { box-sizing: border-box; }
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -146,7 +159,7 @@ html:not(.scars-ready) .step-scars { display: none !important; }
 .stage .hud.on { opacity: 1; }
 .stage .hud b { font-weight: 600; }
 .hud-key { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 0.05em; }
-.hud-key.fire { border-radius: 50%; background: var(--intro); }
+.hud-key.fire { border-radius: 50%; background: var(--red); }
 .on-sat .hud-key.fire { background: var(--fire-map); }
 .hud-key.scar { background: var(--scar); }
 .on-sat .hud-key.scar { background: var(--ash); box-shadow: inset 0 0 0 1px var(--ink-3); }
@@ -157,12 +170,12 @@ html:not(.scars-ready) .step-scars { display: none !important; }
 .map .m-land { fill: var(--land); stroke: var(--land-line); stroke-width: 0.6px; }
 .map .m-india { fill: var(--india); stroke: none; }
 .map .m-pbbase { fill: var(--clear); stroke: none; }
-.map .m-pbfill { fill: var(--intro); fill-opacity: 0.85; stroke: none; }
-.map .m-six { fill: var(--intro-soft); stroke: none; }
+.map .m-pbfill { fill: var(--red); fill-opacity: 0.85; stroke: none; }
+.map .m-six { fill: var(--red-soft); stroke: none; }
 .map .m-rivers { fill: none; stroke: var(--river); stroke-width: 1.1px; }
 .map .m-instates, .map .m-states { fill: none; stroke: var(--land-line); stroke-width: 0.8px; stroke-dasharray: 3 2; }
 .map .m-districts { fill: none; stroke: var(--ink-3); stroke-width: 0.6px; }
-.map .m-sixline { fill: none; stroke: var(--intro); stroke-width: 1.6px; }
+.map .m-sixline { fill: none; stroke: var(--red); stroke-width: 1.6px; }
 .map .m-pbline { fill: none; stroke: var(--ink); stroke-width: 1.3px; }
 .map .m-inline { fill: none; stroke: var(--ink); stroke-width: 1.5px; stroke-linejoin: round; }
 .map .m-dim { fill: rgba(6, 10, 12, 0.42); }
@@ -196,7 +209,7 @@ html:not(.scars-ready) .step-scars { display: none !important; }
 .on-sat .grat { stroke: #ffffff; stroke-opacity: 0.3; }
 .crosshair { stroke: var(--ink); stroke-opacity: 0.55; stroke-width: 0.8px; }
 .on-sat .crosshair { stroke: #ffffff; stroke-opacity: 0.6; }
-.target { fill: none; stroke: var(--intro); stroke-width: 2px; }
+.target { fill: none; stroke: var(--red); stroke-width: 2px; }
 .on-sat .target { stroke: var(--fire-map); }
 .scalebar { fill: var(--ink); }
 .on-sat .scalebar { fill: #f3f6f5; }
@@ -228,47 +241,47 @@ html:not(.scars-ready) .step-scars { display: none !important; }
 .chart .t-strong, .chart .t-ink { fill: var(--ink); }
 .chart .t-strong { font-weight: 600; }
 .chart .t-val { fill: var(--ink-2); font-weight: 500; }
-.chart .t-accent { fill: var(--accent); font-weight: 600; }
+.chart .t-accent { fill: var(--k); font-weight: 600; }
 .chart .t-mute { fill: var(--ink-3); font-weight: 500; }
 .chart .t-on-accent { fill: var(--clear); font-weight: 600; }
 .chart .halo { paint-order: stroke; stroke: var(--clear); stroke-width: 4px; stroke-linejoin: round; }
 .chart .grid { stroke: var(--grid); stroke-width: 1px; }
 .chart .base { stroke: var(--ink-3); stroke-width: 1px; }
 .chart .zero { stroke: var(--ink-2); stroke-width: 1px; }
-.chart .bar { fill: var(--green-2); }
-.chart .band { fill: var(--green-1); }
-.chart .t-deep { fill: var(--green-5); font-weight: 600; }
-.chart .fill-deep { fill: var(--green-5); }
-.chart .fill-mid { fill: var(--green-3); }
-.chart .ci-accent { stroke: var(--accent); stroke-width: 2px; }
+.chart .bar { fill: var(--k-2); }
+.chart .band { fill: var(--k-1); }
+.chart .t-deep { fill: var(--k-5); font-weight: 600; }
+.chart .fill-deep { fill: var(--k-5); }
+.chart .fill-mid { fill: var(--k-3); }
+.chart .ci-accent { stroke: var(--k); stroke-width: 2px; }
 .chart .line-ext { fill: none; stroke: var(--mute); stroke-width: 1px; }
 .chart .shade { fill: var(--grid); }
-.chart .fill-accent { fill: var(--accent); }
+.chart .fill-accent { fill: var(--k); }
 .chart .fill-ink { fill: var(--ink); }
 .chart .fill-mute { fill: var(--mute); }
-.chart .line-accent { fill: none; stroke: var(--accent); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.chart .line-accent { fill: none; stroke: var(--k); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
 .chart .line-mute { fill: none; stroke: var(--mute); stroke-width: 1.5px; stroke-linejoin: round; stroke-linecap: round; }
 .chart .line-ink { fill: none; stroke: var(--ink); stroke-width: 2px; stroke-linejoin: round; }
-.chart .dot-accent { fill: var(--accent); stroke: var(--clear); stroke-width: 1.5px; }
-.chart .dot-accent-open { fill: var(--clear); stroke: var(--accent); stroke-width: 1.8px; }
+.chart .dot-accent { fill: var(--k); stroke: var(--clear); stroke-width: 1.5px; }
+.chart .dot-accent-open { fill: var(--clear); stroke: var(--k); stroke-width: 1.8px; }
 .chart .dot-open { fill: var(--clear); stroke: var(--ink-2); stroke-width: 1.6px; }
 .chart .dot-ink { fill: var(--ink); }
 .chart .dot-mute { fill: var(--mute); }
-.chart .dot-cur { fill: var(--green-5); stroke: var(--clear); stroke-width: 2px; }
+.chart .dot-cur { fill: var(--k-5); stroke: var(--clear); stroke-width: 2px; }
 .chart .ci-ink { stroke: var(--ink); stroke-width: 2px; }
 .chart .ci-mute { stroke: var(--mute); stroke-width: 2px; }
 .chart .range { stroke: var(--faint); stroke-width: 5px; }
-.chart .ref { stroke: var(--green-5); stroke-width: 1.5px; }
+.chart .ref { stroke: var(--k-5); stroke-width: 1.5px; }
 .chart .ref-dash { stroke: var(--ink-2); stroke-width: 1.25px; stroke-dasharray: 5 4; }
 .chart .pass { stroke: var(--ink-3); stroke-width: 1px; stroke-dasharray: 3 3; }
-.chart .cur { stroke: var(--green-3); stroke-width: 1px; }
-.chart .arrow { fill: none; stroke: var(--accent); stroke-width: 1.8px; stroke-linecap: round; stroke-linejoin: round; }
+.chart .cur { stroke: var(--k-3); stroke-width: 1px; }
+.chart .arrow { fill: none; stroke: var(--k); stroke-width: 1.8px; stroke-linecap: round; stroke-linejoin: round; }
 .chart .bracket { fill: none; stroke: var(--ink-3); stroke-width: 1px; }
 .chart .mk-fill { fill: var(--mute); }
 .chart .mk-open { fill: var(--clear); stroke: var(--mute); stroke-width: 1.5px; }
-.chart .seg-a { fill: var(--green-5); }
-.chart .seg-b { fill: var(--green-3); }
-.chart .seg-c { fill: var(--green-2); }
+.chart .seg-a { fill: var(--k-5); }
+.chart .seg-b { fill: var(--k-3); }
+.chart .seg-c { fill: var(--k-2); }
 .chart .seg-a-t { fill: var(--clear); font-weight: 600; font-size: 12.5px; }
 .chart .seg-b-t { fill: #1d2327; font-weight: 600; font-size: 12.5px; }
 .chart .seg-c-t { fill: var(--ink); font-weight: 600; font-size: 12.5px; }
@@ -346,10 +359,7 @@ table.terms tr:last-child th, table.terms tr:last-child td { border-bottom: 1px 
 .slider-scale .tick::before { content: ""; position: absolute; left: 50%; top: -10px; width: 1px; height: 7px; background: var(--ink-3); }
 .slider-scale .tick b { display: block; color: var(--ink); font-weight: 600; }
 .slider-scale .lab { display: block; }
-@media (max-width: 599px) {            /* the pass mark and our assumption sit close together: their labels take two rows */
-  .slider-wrap { padding-bottom: 4.2rem; }
-  .slider-scale .tick-low .lab { padding-top: 1.2em; }
-}
+
 .explorer-read { font-size: 1.1rem !important; line-height: 1.55; margin: var(--s4) 0 var(--s5) !important; }
 .explorer-read b { font-weight: 600; }
 

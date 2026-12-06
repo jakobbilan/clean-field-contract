@@ -257,7 +257,7 @@
 
   function ledger() {
     const items = R.rows.map(r => {
-      const cls = r.st + (R.fresh.includes(r.id) && !reduce ? " new" : "");
+      const cls = r.st + (R.fresh.includes(r.id) && !reduce ? (r.a < 0 ? " new down" : " new") : "");
       const amt = r.st === "lost" ? `<s>${inr(r.a)}</s>` : r.st === "done" ? money(r.a) : signed(r.a);
       return `<li class="${cls}"><span class="d">${r.d || ""}</span><span class="l">${r.l}${r.n ? `<small>${r.n}</small>` : ""}</span><span class="a">${amt}</span></li>`;
     }).join("");
@@ -291,9 +291,12 @@
       paint();
     }, ms / (to - from));
   }
-  function pulse(el, value) {
-    if (el.dataset.v && el.dataset.v !== value && !reduce) { el.classList.remove("new"); void el.offsetWidth; el.classList.add("new"); }
-    el.dataset.v = value;
+  function pulse(el, value, num) {          // the balance flashes green when money comes in, red when it goes out
+    if (el.dataset.v && el.dataset.v !== value && !reduce) {
+      el.classList.remove("new", "down"); void el.offsetWidth;
+      el.classList.add("new"); if (num < +el.dataset.n) el.classList.add("down");
+    }
+    el.dataset.v = value; el.dataset.n = num;
   }
   function renderFarm() {
     document.body.classList.toggle("at-title", !R);
@@ -309,7 +312,7 @@
     const v = balance(R), s = stake(true);
     fBal.innerHTML = `<span class="lbl">Your balance</span><span class="num ${tone(v)}">${signed(v)}</span><span class="stake">${stake(false)}</span>`;
     mBar.innerHTML = `<span class="lbl">Balance</span><span class="num ${tone(v)}">${signed(v)}</span>${s ? `<span class="stake">${s}</span>` : ""}`;
-    pulse(fBal, signed(v)); pulse(mBar, signed(v));
+    pulse(fBal, signed(v), v); pulse(mBar, signed(v), v);
     acct.innerHTML = ledger();
     if (R.fresh.length) {
       const said = R.rows.filter(r => R.fresh.includes(r.id)).map(r =>
@@ -361,6 +364,7 @@
   const choice = (go, t, s, fs) => `<button class="choice" type="button" data-go="${go}"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ""}${fs && fs.length ? `<span class="facts">${fs.join("")}</span>` : ""}</button>`;
   const next = (go, t, wait) => `<button class="go primary" type="button" data-go="${go}"${wait ? ` disabled data-label="${t}"` : ""}>${wait || t}</button>`;
   const B = v => `<b>${v}</b>`, NEG = v => `<b class="neg">${v}</b>`, POS = v => `<b class="pos">${v}</b>`;
+  const FIRE = v => `<b class="burn">${v}</b>`, CLEAN = v => `<b class="clean">${v}</b>`;
   const gain = () => R.h ? [fact("Contract", POS(`+${inr(T.final)} if no burn scar`))] : [];
   const lose = () => R.h ? [fact("Contract", NEG(`you lose ${inr(T.final)}`))] : [];
 
@@ -395,9 +399,9 @@
     show(`<h1 class="sh">What will you do with the straw?</h1>
       <p>${c ? `The harvest, prices and machines are the same as last year. This time a clean field earns ${B(inr(T.final))}.` : `You have until ${B("15 November")} to sow your wheat.`}</p>
       <div class="choices">
-        ${choice("burn", "Burn it tonight", "Burning is free. Tomorrow you sow with a zero-till drill.", [fact("Cost", B(inr(T.drill))), fact("Wheat sown", "31 Oct, on time"), fact("Fire", `all ${N.acres} acres`), ...lose()])}
-        ${choice("seeder", "Hire a Super Seeder", "It sows the wheat straight through the straw. Booked for 3 November.", [fact("Cost", B(inr(T.seeder))), fact("Wheat sown", "3 Nov, on time"), fact("Fire", "none"), ...gain()])}
-        ${choice("baler", "Call a baler", "He takes the straw away for free on 13 November. Then you sow with a zero-till drill.", [fact("Cost", B(inr(T.drill))), fact("Wheat sown", "14 Nov, on time"), fact("Fire", "none"), ...gain()])}
+        ${choice("burn", "Burn it tonight", "Burning is free. Tomorrow you sow with a zero-till drill.", [fact("Cost", B(inr(T.drill))), fact("Wheat sown", "31 Oct, on time"), fact("Fire", FIRE(`all ${N.acres} acres`)), ...lose()])}
+        ${choice("seeder", "Hire a Super Seeder", "It sows the wheat straight through the straw. Booked for 3 November.", [fact("Cost", B(inr(T.seeder))), fact("Wheat sown", "3 Nov, on time"), fact("Fire", CLEAN("none")), ...gain()])}
+        ${choice("baler", "Call a baler", "He takes the straw away for free on 13 November. Then you sow with a zero-till drill.", [fact("Cost", B(inr(T.drill))), fact("Wheat sown", "14 Nov, on time"), fact("Fire", CLEAN("none")), ...gain()])}
       </div>
       <p class="aside">Prices are what farmers paid in 2022 and Punjab’s official hire rates.</p>`,
       { burn: () => { R.route = "burn"; burn(0); }, seeder: hireSeeder, baler: callBaler },
@@ -427,8 +431,8 @@
     show(`<h1 class="sh">3 November: the Super Seeder is here</h1>
       <p>The operator looks at the rows of loose straw. “That will jam the machine. Burn it first and I’ll finish today. If not, it’s slow work, and ${inr(N.unburnt)} an acre extra.”</p>
       <div class="choices">
-        ${choice("loose", "Burn the loose straw first", "He finishes today.", [fact("Extra cost", B("₹0")), fact("Fire", `loose straw on all ${N.acres} acres`), ...lose()])}
-        ${choice("clean", "Keep the field clean", "He sows tomorrow, 4 November.", [fact("Extra cost", B(inr(T.unburnt))), fact("Fire", "none"), ...gain()])}
+        ${choice("loose", "Burn the loose straw first", "He finishes today.", [fact("Extra cost", B("₹0")), fact("Fire", FIRE(`loose straw on all ${N.acres} acres`)), ...lose()])}
+        ${choice("clean", "Keep the field clean", "He sows tomorrow, 4 November.", [fact("Extra cost", B(inr(T.unburnt))), fact("Fire", CLEAN("none")), ...gain()])}
       </div>
       <p class="aside">${B("Nearly half")} of the farmers who hired a Super Seeder in 2022 burned the loose straw first, most of them so that the machine would run smoothly.</p>`,
       { loose: burnLoose, clean: seederClean }, { step: R.h ? 6 : 2, hint: "Pick one of the two options" });
@@ -456,8 +460,8 @@
     show(`<h1 class="sh">9 November: the baler is late</h1>
       <p>He can now come only on ${long(DAY.balerNew)}. You would sow on ${long(DAY.balerNew + 1)}, ${B(N.lateDays + " days after the deadline")}. Smoke from your neighbours’ fields drifts over yours.</p>
       <div class="choices">
-        ${choice("wait", "Keep waiting", `He comes on ${long(DAY.balerNew)}, and you sow the next day.`, [fact("Wheat lost", NEG(inr(T.loss))), fact("Wheat sown", NEG(N.lateDays + " days late")), fact("Fire", "none"), ...gain()])}
-        ${choice("burn", "Burn it tonight", `You sow tomorrow, ${long(DAY.balerCall + 1)}.`, [fact("Extra cost", B("₹0")), fact("Wheat sown", "on time"), fact("Fire", `all ${N.acres} acres`), ...lose()])}
+        ${choice("wait", "Keep waiting", `He comes on ${long(DAY.balerNew)}, and you sow the next day.`, [fact("Wheat lost", NEG(inr(T.loss))), fact("Wheat sown", NEG(N.lateDays + " days late")), fact("Fire", CLEAN("none")), ...gain()])}
+        ${choice("burn", "Burn it tonight", `You sow tomorrow, ${long(DAY.balerCall + 1)}.`, [fact("Extra cost", B("₹0")), fact("Wheat sown", "on time"), fact("Fire", FIRE(`all ${N.acres} acres`)), ...lose()])}
       </div>
       <p class="aside">In 2022, ${B("15%")} of farmers who sent their straw away said it was collected late.</p>`,
       { wait: balerWait, burn: () => burn(DAY.balerCall) }, { step: R.h ? 6 : 2, hint: "Pick one of the two options" });
@@ -506,7 +510,7 @@
   }
 
   function outcomeList(run) {
-    const fire = { none: "No", all: `Yes, all ${N.acres} acres`, loose: `Yes, the loose straw on all ${N.acres} acres` }[run.fire];
+    const fire = { none: CLEAN("No"), all: FIRE(`Yes, all ${N.acres} acres`), loose: FIRE(`Yes, the loose straw on all ${N.acres} acres`) }[run.fire];
     const paid = !run.h ? "No" : run.fire === "none" ? POS(`Yes, +${inr(T.final)}`) : NEG(`No, ${inr(T.final)} lost`);
     const sown = `${long(run.sown)}, ${run.late ? NEG(run.late + " days late") : "on time"}`;
     return `<dl class="outcome">

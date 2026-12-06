@@ -525,7 +525,7 @@
   function drawFires(force) {
     if (!ctx || !cam || flying) return;
     var onSat = stageEl.classList.contains('on-sat'), onScars = active >= 0 && !!STEPS[active].scars;
-    var key = [fireState.key, cam.k.toFixed(3), cam.tx.toFixed(1), cam.ty.toFixed(1), W, H, dpr, onSat, onScars, tok('--intro')].join('|');
+    var key = [fireState.key, cam.k.toFixed(3), cam.tx.toFixed(1), cam.ty.toFixed(1), W, H, dpr, onSat, onScars, tok('--red')].join('|');
     var dmax = fireState.dayMax, full = force || key !== fireDrawn.key || dmax < fireDrawn.day;
     if (!full && dmax === fireDrawn.day) return;
     var from = full ? -1 : fireDrawn.day;
@@ -546,7 +546,7 @@
       }
       ctx.fill();
     }
-    ctx.fillStyle = tok(onSat ? '--fire-map' : '--intro');
+    ctx.fillStyle = tok(onSat ? '--fire-map' : '--red');
     ctx.beginPath();
     for (i = i0; i < i1; i++) {
       p = pts[i]; x = tx + k * p.wx; y = ty + k * p.wy;
@@ -1102,9 +1102,9 @@
     explorer: function (el) {
       var input = document.getElementById('effect-input'), res = document.getElementById('effect-res'), scaleEl = document.getElementById('effect-scale');
       if (!input || !res) return;
-      var M = D.model, perPoint = M.deathsPerAcre * M.enrolledLakhAcres * 1e5 / 100;
+      var M = D.model, perPoint = M.deathsPerAcre * M.enrolledLakhAcres * 1e5 * M.burnShare / 100;   // deaths a year per point among acres that would burn
       var deaths = function (e) { return perPoint * e; };
-      var pub = function (e) { return M.publicFixedCrore + M.publicPerPointCrore * e; };
+      var pub = function (e) { return M.publicFixedCrore + M.publicPerPointCrore * M.burnShare * e; };
       var perDeath = function (e) { return pub(e) * 100 / deaths(e); };                  // rupees lakh per death averted
       var lo = +input.min, hi = +input.max;
       var pos = function (v) { return 'calc(9px + (100% - 18px) * ' + ((v - lo) / (hi - lo)).toFixed(4) + ')'; };
@@ -1113,9 +1113,9 @@
         band.className = 'band'; band.style.left = pos(M.trialLow);
         band.style.width = 'calc((100% - 18px) * ' + ((M.trialHigh - M.trialLow) / (hi - lo)).toFixed(4) + ')';
         scaleEl.appendChild(band);
-        [[1, '1', ''], [M.passMark, String(M.passMark), 'pass mark'], [M.assumed, String(M.assumed), 'our assumption'], [10, '10', ''], [15, '15', ''], [20, '20', '']].forEach(function (t) {
+        [[1, '1', ''], [5, '5', ''], [M.assumed, String(M.assumed), 'our assumption'], [15, '15', ''], [20, '20', ''], [25, '25', '']].forEach(function (t) {
           var sp = document.createElement('span');
-          sp.className = 'tick' + (t[0] === M.assumed ? ' tick-low' : ''); sp.style.left = pos(t[0]);
+          sp.className = 'tick'; sp.style.left = pos(t[0]);
           sp.innerHTML = '<b>' + t[1] + '</b>' + (t[2] ? '<span class="lab">' + t[2] + '</span>' : '');
           scaleEl.appendChild(sp);
         });
@@ -1123,33 +1123,32 @@
       var draw = function () {
         var e = +input.value, et = (e % 1 ? e.toFixed(1) : e) + (e === 1 ? ' point' : ' points');
         res.innerHTML = 'At an effect of <b>' + et + '</b>, about <b>' + fmt(roundAbout(deaths(e))) + ' early deaths</b> are averted a year and ' +
-          (M.enrolledLakhAcres * e / 100).toFixed(1) + ' lakh fewer acres burn. Public money comes to ' + inr(pub(e)) +
+          (M.enrolledLakhAcres * M.burnShare * e / 100).toFixed(1) + ' lakh fewer acres burn. Public money comes to ' + inr(pub(e)) +
           ' crore a year, or about <b>' + inr(perDeath(e)) + ' lakh per death averted</b>.';
         var w = Math.max(260, el.clientWidth), narrow = w < 600, gap = 44, pw = narrow ? w : (w - gap) / 2, ph = 252;
         var h = narrow ? ph * 2 + 36 : ph, g = frame(el, h).svg;
         var panel = function (p, title, fn, dom, fmtY, ref) {
           var m = { l: 52, r: 12, t: 34, b: 46 };
-          var x = d3.scaleLinear().domain([0, 20]).range([m.l, pw - m.r]);
+          var x = d3.scaleLinear().domain([0, 25]).range([m.l, pw - m.r]);
           var y = d3.scaleLinear().domain(dom).nice(4).range([ph - m.b, m.t]);
           txt(p, 0, 14, title, 't-title');
           p.append('rect').attr('x', x(M.trialLow)).attr('width', x(M.trialHigh) - x(M.trialLow)).attr('y', m.t).attr('height', ph - m.b - m.t).attr('class', 'band');
           y.ticks(4).forEach(function (t) { hline(p, m.l, pw - m.r, y(t), t ? 'grid' : 'base'); txt(p, m.l - 8, y(t) + 4, fmtY(t), null, 'end'); });
-          [0, 5, 10, 15, 20].forEach(function (t) { txt(p, x(t), ph - m.b + 17, t, null, 'middle'); });
-          txt(p, pw - m.r, ph - 4, 'effect on burning, percentage points', null, 'end');
-          vline(p, x(M.passMark), m.t, ph - m.b, 'pass');
+          [0, 5, 10, 15, 20, 25].forEach(function (t) { txt(p, x(t), ph - m.b + 17, t, null, 'middle'); });
+          txt(p, pw - m.r, ph - 4, 'fall in burning, percentage points', null, 'end');
           if (ref) {
             hline(p, m.l, pw - m.r, y(ref), 'ref-dash');
             txt(p, pw - m.r, y(ref) - 7, 'value of a statistical life, Indian case', 't-strong halo', 'end');
           }
-          var pts = d3.range(0.5, 20.0001, 0.25).map(function (v) { return [x(v), y(Math.min(fn(v), y.domain()[1]))]; });
+          var pts = d3.range(1, 25.0001, 0.25).map(function (v) { return [x(v), y(Math.min(fn(v), y.domain()[1]))]; });
           p.append('path').attr('d', d3.line()(pts)).attr('class', 'line-accent');
           var cx = x(e), cy = y(Math.min(fn(e), y.domain()[1]));
           vline(p, cx, m.t, ph - m.b, 'cur');
           p.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 5.5).attr('class', 'dot-cur');
         };
-        panel(g.append('g'), 'Early deaths averted a year', deaths, [0, deaths(20)], function (v) { return fmt(v); });
+        panel(g.append('g'), 'Early deaths averted a year', deaths, [0, deaths(25)], function (v) { return fmt(v); });
         panel(g.append('g').attr('transform', narrow ? 'translate(0,' + (ph + 36) + ')' : 'translate(' + (pw + gap) + ',0)'),
-          'Public money per death averted, \u20b9 lakh', perDeath, [0, perDeath(0.5)], function (v) { return fmt(v); }, M.vslLakh);
+          'Public money per death averted, \u20b9 lakh', perDeath, [0, perDeath(1)], function (v) { return fmt(v); }, M.vslLakh);
       };
       if (!input._wired) { input.addEventListener('input', draw); input._wired = true; }
       draw();

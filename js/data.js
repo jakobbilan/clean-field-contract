@@ -50,10 +50,13 @@ window.CFC_DATA = {
     deathsPerAcre: 0.008022,           // 380 deaths per 1% cut (Lan et al. 2022) over 47.37 lakh burnt acres (2024)
     publicFixedCrore: 652.6,           // payments that do not depend on the effect (594.3) plus administration (58.3)
     publicPerPointCrore: 8.0,          // extra final payments per percentage point of effect
-    breakEven: 1.5,                    // effect (points on enrolled land) at which the net present value is zero
-    assumed: 5.9,                      // 10% of the enrolled land that would burn (59.1%) stops burning
-    passMark: 3,                       // points; pass mark for central money from 2028 (group decision, 6 Dec 2026)
-    trialLow: 7.0, trialHigh: 11.8,    // the 2019 trial's response carried to enrolled land in Punjab (Jack et al. 2025, p. 47, Table 1)
+    // The effect is a fall in burning, in percentage points, among the enrolled acres that would otherwise burn
+    // (59.1% of enrolled land, the share of Punjab's paddy burnt in 2024). 10 points there = 5.9 points across all enrolled land.
+    burnShare: 0.591,
+    assumed: 10,                       // our assumption (final deck, slides 33 and 37)
+    breakEven: 2.6,                    // effect at which the net present value over 2027-2036 is zero (1.53 points across enrolled land)
+    trialLow: 11.8, trialHigh: 20.0,   // the 2019 trial on the same basis: 7.7 and 11.5 points / 72% signed / 90.9% and 79.8% burning without a contract
+    passMark: 3,                       // points across covered villages; pass mark for central money from 2028 (group decision, 6 Dec 2026)
     vslLakh: 127,                      // value of a statistical life, Indian case for 2027 (Robinson, Hammitt and O'Keeffe 2019), rupees lakh
     punjabCrore: 281, centreCrore: 314, delhiCrore: 105, publicCrore: 700,
     // Ten seasons, 2027-2036, at 9.5% real; half the villages in 2027

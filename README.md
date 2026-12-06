@@ -55,7 +55,7 @@ recomputed once a week. If the monthly allowance runs out, the pipeline stops an
 
 `press/` holds the media materials listed at the bottom of the page: a one-page summary (PDF), six messages as
 landscape and portrait images, the brief's figures, four maps, thumbnails, and one ZIP with everything and the data.
-They are static files made from the data of 6 December 2026, redrawn that day after the text was aligned with the final presentation of 10 December 2026 (cost-benefit figures, checks, pass mark) and the brief moved to a green colour scheme (the map story keeps its warm colours); `press/social-card.png` is the preview image that link previews show (set in the page's `og:image` tag). To remake them after the data or the text change, run
+They are static files made from the data of 6 December 2026, redrawn that day after the text was aligned with the final presentation of 10 December 2026 (cost-benefit figures, checks, pass mark) and the page moved to one pair of colours, fire red for burning and a complementary green for clean fields and the contract; `press/social-card.png` is the preview image that link previews show (set in the page's `og:image` tag). To remake them after the data or the text change, run
 on a copy of the repository with its data:
 
     pip install playwright pillow && python -m playwright install chromium
@@ -107,7 +107,7 @@ Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, 
 | `index.html` | All text, figure slots and the numbered reference list |
 | `play/index.html`, `play/play.css`, `play/play.js` | The game. Its numbers are set at the top of `play.js`, each with its source; the list of sources is at the foot of `play/index.html` |
 | `play/social-card.png` | The game’s link preview (1200 × 630), made by `tools/game_card.py` |
-| `css/site.css` | Type, colour tokens (light and dark), layout, print styles |
+| `css/site.css` | Type, colour tokens (light and dark), layout, print styles. Red marks fire and burning (map story, Figures 1 and 2, This season), green marks clean fields and the contract (Figures 3 and 5 to 9); charts about burning carry the class `fire` |
 | `js/site.js` | Map story, data loading, charts, calculator, explorer, sharing |
 | `js/data.js` | Every number behind the figures, each with its source key |
 | `js/geo.js` | District and state boundaries, coast and rivers (TopoJSON) |
@@ -116,7 +116,7 @@ Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, 
 | `data/claims-register.csv` | Source, locator and check date for every claim on the page |
 | `data/*.json` | Written by the pipeline: `assets.json`, `windfield.json`, `live.json`, `fires-<season>.json`, `burnt.json` |
 | `assets/` | Satellite images and the photograph, downloaded by the pipeline; `assets/burn/` holds one burn-scar image per season |
-| `icon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The page icon: a dark green dot (light green on dark browser themes) |
+| `icon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The page icon: a dot in the page's green (lighter on dark browser themes) |
 | `pipeline/` | Python, standard library only, with offline tests |
 | `tools/refs.py` | Numbers citations by first appearance and orders the reference list; fails on a missing entry |
 | `tools/figures.mjs` | Rewrites the CSV files from `js/data.js` |

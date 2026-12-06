@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/stix-two-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fira-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=20261206-2">
+<link rel="stylesheet" href="css/site.css?v=20261206-3">
 </head>
 <body>
 <a class="skip" href="#counts">Skip the map</a>
@@ -125,7 +125,7 @@
   <figure class="fig wide" id="fig-counts">
     <h3><span class="fn">Figure 1</span>Fire counts fell sharply after 2021 while the mapped burnt area stayed high</h3>
     <p class="fig-sub">Punjab, rice-harvest season. Left: official fire counts, 15 September to 30 November. Right: burnt area from three satellite estimates, in lakh hectares (1 lakh hectares is 1,000 km²).</p>
-    <div class="chart" data-chart="counts" role="img" aria-label="Official fire counts: 83,002 in 2020, 71,304 in 2021, 49,922 in 2022, 36,663 in 2023, 10,909 in 2024, 5,114 in 2025 and 7,206 in 2026. Burnt area from the Punjab Remote Sensing Centre: 15.5 lakh hectares in 2021, 19.1 in 2023 and 19.2 in 2024. From iFOREST: 31.4 in 2022 and about 20 in 2025."></div>
+    <div class="chart fire" data-chart="counts" role="img" aria-label="Official fire counts: 83,002 in 2020, 71,304 in 2021, 49,922 in 2022, 36,663 in 2023, 10,909 in 2024, 5,114 in 2025 and 7,206 in 2026. Burnt area from the Punjab Remote Sensing Centre: 15.5 lakh hectares in 2021, 19.1 in 2023 and 19.2 in 2024. From iFOREST: 31.4 in 2022 and about 20 in 2025."></div>
     <p class="fig-notes">Our estimate applies one method to every season: the share of Punjab’s land on which weekly Sentinel-2 composites show a burn scar at least once between 15 September and 30 November, times the land area; an open circle marks a season still running. iFOREST maps all cropland burnt in the kharif season on Sentinel-2 images, and its 2025 figure uses images up to 27 November 2025. The Punjab Remote Sensing Centre figures are the state’s own estimates of the area under farm fires. Our estimate misses fields burnt and tilled between clear images, so it is lower than the other two and varies more from season to season. The three methods differ, so compare each series over time rather than their levels.</p>
     <p class="fig-source">Sources: fire counts, Ministry of Environment, Forest and Climate Change and state figures as reported<sup class="refs"><a href="#r-pib2023">11</a><a href="#r-pib2022">2</a><a href="#r-air2025">12</a><a href="#r-trib2025">3</a><a href="#r-dd2026">5</a></sup>; burnt area, our analysis of Copernicus Sentinel-2 images,<sup class="refs"><a href="#r-cdse">15</a><a href="#r-naeher2025">16</a></sup> the Punjab Remote Sensing Centre as reported<sup class="refs"><a href="#r-ht2022">19</a><a href="#r-newsdrum2025">20</a></sup> and iFOREST.<sup class="refs"><a href="#r-iforest2025">4</a></sup> <a class="data-link" href="data/figures/fig1-counts-burnt-area.csv" download>Data (CSV)</a><span class="s2-data" hidden> <a class="data-link" href="data/figures/burnt-land-sentinel2.csv" download>Sentinel-2 estimate by district (CSV)</a></span></p>
   </figure>
@@ -137,7 +137,7 @@
   <figure class="fig wide" id="fig-clock">
     <h3><span class="fn">Figure 2</span>Most large fires now burn after the satellites that count them have passed</h3>
     <p class="fig-sub">Punjab, local time. Top: the daytime passes of the satellites behind the official count, and the hour at which burning peaked. Bottom: the share of large fires that burned after 15:00.</p>
-    <div class="chart" data-chart="clock" role="img" aria-label="The satellites behind the official count pass at 10:30 and 13:30. Burning peaked at about 13:30 in 2020 and at about 17:00 in 2024, after the last pass. In 2021, 3% of large fires burned after 15:00; in 2024 and 2025, more than 90% did."></div>
+    <div class="chart fire" data-chart="clock" role="img" aria-label="The satellites behind the official count pass at 10:30 and 13:30. Burning peaked at about 13:30 in 2020 and at about 17:00 in 2024, after the last pass. In 2021, 3% of large fires burned after 15:00; in 2024 and 2025, more than 90% did."></div>
     <p class="fig-source">Sources: iFOREST, from observations every 15 minutes by SEVIRI on Meteosat<sup class="refs"><a href="#r-iforest2025">4</a></sup>; Singh et al. (2025), from Meteosat Second Generation observations.<sup class="refs"><a href="#r-singh2025">22</a></sup></p>
   </figure>
 
@@ -150,11 +150,11 @@
     <div class="live-grid">
       <div class="live-part" id="live-fires" hidden>
         <p class="live-k">Fire detections, VIIRS</p>
-        <div class="chart" data-chart="live" role="img" aria-label="Cumulative satellite fire detections in Punjab this season compared with last season."></div>
+        <div class="chart fire" data-chart="live" role="img" aria-label="Cumulative satellite fire detections in Punjab this season compared with last season."></div>
       </div>
       <div class="live-part" id="live-burnt" hidden>
         <p class="live-k">Land with a burn scar, Sentinel-2</p>
-        <div class="chart" data-chart="burnt" role="img" aria-label="Share of Punjab’s land with a burn scar on Sentinel-2, week by week, this season compared with last season."></div>
+        <div class="chart fire" data-chart="burnt" role="img" aria-label="Share of Punjab’s land with a burn scar on Sentinel-2, week by week, this season compared with last season."></div>
       </div>
     </div>
     <p class="fig-notes note-fires" hidden>Fire detections: raw detections by one satellite, VIIRS on NOAA-20, inside Punjab’s boundary, with low-confidence detections removed. The official count combines VIIRS on Suomi NPP with MODIS on Terra and Aqua and filters detections differently.<sup class="refs"><a href="#r-firms">10</a><a href="#r-ceew2025">26</a></sup></p>
@@ -254,21 +254,21 @@
 
   <figure class="fig" id="fig-explorer">
     <h3><span class="fn">Figure 8</span>What the contract achieves at different effect sizes</h3>
-    <p class="fig-sub">Move the slider to the effect on burning in enrolled villages that you find plausible. Results are for one year once the scheme covers all of Punjab.</p>
+    <p class="fig-sub">Move the slider to the fall in burning you find plausible on the enrolled acres that would otherwise burn. Results are for one year once the scheme covers all of Punjab.</p>
     <div class="explorer-control">
-      <label for="effect-input">Effect on the unburnt share of enrolled land, in percentage points</label>
+      <label for="effect-input">Fall in burning on enrolled acres that would otherwise burn, in percentage points</label>
       <div class="slider-wrap">
-        <input id="effect-input" type="range" min="0.5" max="20" step="0.1" value="5.9" aria-describedby="effect-res">
+        <input id="effect-input" type="range" min="1" max="25" step="0.5" value="10" aria-describedby="effect-res">
         <div class="slider-scale" id="effect-scale" aria-hidden="true"></div>
       </div>
     </div>
-    <p class="explorer-read" id="effect-res" aria-live="polite">At an effect of 5.9 points, about 2,560 early deaths are averted a year and 3.2 lakh fewer acres burn. Public money comes to ₹700 crore a year, or about ₹27 lakh per death averted.</p>
-    <div class="chart" data-chart="explorer" role="img" aria-label="Left: early deaths averted a year rise in proportion to the effect, to about 2,560 at 5.9 points. Right: public money per death averted falls as the effect grows, to about 27 lakh rupees at 5.9 points, far below the value of a statistical life of about 127 lakh rupees."></div>
-    <p class="fig-notes">Shaded: 7.0 to 11.8 points, what the response measured in the 2019 trial would mean for enrolled land in Punjab; the trial paid ₹800 an acre, the contract ₹2,500. Our assumption, 5.9 points, is that a tenth of the enrolled land that would otherwise burn stops burning. Dashed: the 3-point pass mark at which the Centre and Delhi start to pay. The value of a statistical life in our model’s Indian case is about ₹1.27 crore, or ₹127 lakh, in 2027; above an effect of about 1.2 points, public money per death averted is lower than that. Over 2027–2036 the net present value is positive for any effect above about 1.5 points. Public money includes payments to farmers who would not have burned in any case.</p>
+    <p class="explorer-read" id="effect-res" aria-live="polite">At an effect of 10 points, about 2,560 early deaths are averted a year and 3.2 lakh fewer acres burn. Public money comes to ₹700 crore a year, or about ₹27 lakh per death averted.</p>
+    <div class="chart" data-chart="explorer" role="img" aria-label="Left: early deaths averted a year rise in proportion to the effect, to about 2,560 at 10 points. Right: public money per death averted falls as the effect grows, to about 27 lakh rupees at 10 points, far below the value of a statistical life of about 127 lakh rupees."></div>
+    <p class="fig-notes">Our assumption, 10 points: of the enrolled acres that would otherwise burn, one in ten stays unburnt. Those acres are 59% of enrolled land, so the same change is 5.9 points across all enrolled land. Shaded: 12 to 20 points, what the 2019 trial implies on the same basis; it paid ₹800 an acre, the contract ₹2,500. The value of a statistical life in our model’s Indian case is about ₹1.27 crore, or ₹127 lakh, in 2027; above an effect of about 2 points, public money per death averted is lower than that. Over 2027–2036 the net present value is positive for any effect above about 2.6 points. Public money includes payments to farmers who would not have burned in any case.</p>
     <p class="fig-source">Sources: our cost model, workbook of 27 October 2026 as rerun on 5 December 2026<sup class="refs"><a href="#r-model">40</a></sup>; Jack et al. (2025) for the trial<sup class="refs"><a href="#r-jack2025">6</a></sup>; Robinson, Hammitt and O’Keeffe (2019) for the value of a statistical life.<sup class="refs"><a href="#r-robinson2019">41</a></sup></p>
   </figure>
 
-  <p>Our central assumption is cautious: on enrolled land, a tenth of the land that would otherwise burn stops burning, an effect of about 6 percentage points. In the trial, which paid ₹800 an acre, about 12% to 20% of the farmers who would have burned stopped, on our reading: the advance cut burning by 7.7 to 11.5 points among farmers offered a contract, only 72% of them signed, and 80% to 91% of farmers without a contract burned.<sup class="refs"><a href="#r-jack2025">6</a></sup> The contract pays more than three times as much. At our assumption about 3.2 lakh fewer acres burn and about 2,560 early deaths are averted each year once the scheme covers all of Punjab.<sup class="refs"><a href="#r-model">40</a></sup></p>
+  <p>Our central assumption is cautious. Among the enrolled acres that would otherwise burn, burning falls by 10 percentage points: one acre in ten stays unburnt. Those acres are 59% of enrolled land, because 59% of Punjab’s paddy area burned in 2024, so across all enrolled land the fall is 5.9 points. The trial measured the same kind of effect among farmers likely to burn, of whom 80% to 91% burned without a contract. There the advance cut burning by 7.7 to 11.5 points among all farmers offered a contract; as only 72% signed, about 12% to 20% of the farmers who would have burned stopped.<sup class="refs"><a href="#r-jack2025">6</a></sup> The contract pays more than three times as much. At our assumption about 3.2 lakh fewer acres burn and about 2,560 early deaths are averted each year once the scheme covers all of Punjab.<sup class="refs"><a href="#r-model">40</a></sup></p>
   <p>Payments to farmers are transfers between groups. The costs that count are administration, farmers’ own costs of switching and the cost of raising public money, which we put at ₹1.25 for every rupee raised. Over 2027–2036, at a 9.5% real discount rate, the benefits come to about ₹23,100 crore, almost all of it from about 22,600 early deaths averted, against costs of about ₹6,400 crore. The net present value is about ₹16,700 crore, and the benefits are three and a half times the costs. In 10,000 simulations that vary the uncertain inputs and give the scheme a 30% chance of stopping after 2027, the benefits exceed the costs in 97%.<sup class="refs"><a href="#r-model">40</a></sup></p>
   <p>Most of the money goes to farmers whose behaviour does not change, because they would not have burned or because they burn and keep the advance. In our model, ₹594 crore of the ₹642 crore paid to farmers each year would be paid even if no farmer changed what he does. Public money per early death averted is still about ₹27 lakh.<sup class="refs"><a href="#r-model">40</a></sup></p>
   <p>Checks are imperfect. In Indian conditions the best Sentinel-2 burnt-area method is about 75% accurate and detects 59% of burnt pixels, partly because farmers burn and till between satellite passes.<sup class="refs"><a href="#r-ceew2026">13</a></sup> Our model assumes that 10% of burnt fields wrongly pass the checks in 2027, falling to 5% by 2030.<sup class="refs"><a href="#r-model">40</a></sup> If the two agencies and the audits miss more than that, more money goes to farmers who burn and the incentive weakens, which lowers the effect. Figure 8 shows what lower effects imply.</p>
@@ -368,7 +368,7 @@
       <li><img src="press/thumbs/02-fire-counts-landscape.jpg" width="720" height="405" alt="Official counts of farm fires in Punjab fell from 71,304 in 2021 to 5,114 in 2025." loading="lazy"><p class="media-cap">Official counts of farm fires in Punjab fell from 71,304 in 2021 to 5,114 in 2025.</p><p class="media-links"><a href="press/key-messages/02-fire-counts-landscape.png" download>Landscape, 111 KB</a><a href="press/key-messages/02-fire-counts-portrait.png" download>Portrait, 111 KB</a></p></li>
       <li><img src="press/thumbs/03-timing-of-fires-landscape.jpg" width="720" height="405" alt="Most large fires now burn after the satellites that count them have passed." loading="lazy"><p class="media-cap">Most large fires now burn after the satellites that count them have passed.</p><p class="media-links"><a href="press/key-messages/03-timing-of-fires-landscape.png" download>Landscape, 123 KB</a><a href="press/key-messages/03-timing-of-fires-portrait.png" download>Portrait, 126 KB</a></p></li>
       <li><img src="press/thumbs/04-trial-result-landscape.jpg" width="720" height="405" alt="Paying farmers not to burn reduced burning when part of the money came up front." loading="lazy"><p class="media-cap">Paying farmers not to burn reduced burning when part of the money came up front.</p><p class="media-links"><a href="press/key-messages/04-trial-result-landscape.png" download>Landscape, 138 KB</a><a href="press/key-messages/04-trial-result-portrait.png" download>Portrait, 136 KB</a></p></li>
-      <li><img src="press/thumbs/05-the-proposal-landscape.jpg" width="720" height="405" alt="The proposal: ₹2,500 an acre for a paddy field left unburnt, ₹500 of it at enrolment." loading="lazy"><p class="media-cap">The proposal: ₹2,500 an acre for a paddy field left unburnt, ₹500 of it at enrolment.</p><p class="media-links"><a href="press/key-messages/05-the-proposal-landscape.png" download>Landscape, 141 KB</a><a href="press/key-messages/05-the-proposal-portrait.png" download>Portrait, 139 KB</a></p></li>
+      <li><img src="press/thumbs/05-the-proposal-landscape.jpg" width="720" height="405" alt="The proposal: ₹2,500 an acre for a paddy field left unburnt, ₹500 of it at enrolment." loading="lazy"><p class="media-cap">The proposal: ₹2,500 an acre for a paddy field left unburnt, ₹500 of it at enrolment.</p><p class="media-links"><a href="press/key-messages/05-the-proposal-landscape.png" download>Landscape, 141 KB</a><a href="press/key-messages/05-the-proposal-portrait.png" download>Portrait, 138 KB</a></p></li>
       <li><img src="press/thumbs/06-what-has-to-happen-landscape.jpg" width="720" height="405" alt="Punjab can notify the Clean Field Contract in December 2026." loading="lazy"><p class="media-cap">Punjab can notify the Clean Field Contract in December 2026.</p><p class="media-links"><a href="press/key-messages/06-what-has-to-happen-landscape.png" download>Landscape, 129 KB</a><a href="press/key-messages/06-what-has-to-happen-portrait.png" download>Portrait, 129 KB</a></p></li>
   </ol>
 
@@ -380,8 +380,8 @@
       <li><img src="press/thumbs/figure-3-cost-of-alternatives.jpg" width="720" height="484" alt="Figure 3. Cost of clearing a field without fire" loading="lazy"><p class="media-cap">Figure 3. Cost of clearing a field without fire</p><p class="media-links"><a href="press/figures/figure-3-cost-of-alternatives.png" download>PNG, 168 KB</a></p></li>
       <li><img src="press/thumbs/figure-4-what-has-been-tried.jpg" width="720" height="760" alt="Figure 4. What has been tried, 2015 to 2026" loading="lazy"><p class="media-cap">Figure 4. What has been tried, 2015 to 2026</p><p class="media-links"><a href="press/figures/figure-4-what-has-been-tried.png" download>PNG, 334 KB</a></p></li>
       <li><img src="press/thumbs/figure-5-trial-results.jpg" width="720" height="468" alt="Figure 5. Results of the 2019 trial" loading="lazy"><p class="media-cap">Figure 5. Results of the 2019 trial</p><p class="media-links"><a href="press/figures/figure-5-trial-results.png" download>PNG, 156 KB</a></p></li>
-      <li><img src="press/thumbs/figure-7-who-pays.jpg" width="720" height="419" alt="Figure 7. Who pays for each enrolled acre" loading="lazy"><p class="media-cap">Figure 7. Who pays for each enrolled acre</p><p class="media-links"><a href="press/figures/figure-7-who-pays.png" download>PNG, 130 KB</a></p></li>
-      <li><img src="press/thumbs/figure-8-effect-at-central-assumption.jpg" width="720" height="656" alt="Figure 8. What the contract achieves at our central assumption" loading="lazy"><p class="media-cap">Figure 8. What the contract achieves at our central assumption</p><p class="media-links"><a href="press/figures/figure-8-effect-at-central-assumption.png" download>PNG, 297 KB</a></p></li>
+      <li><img src="press/thumbs/figure-7-who-pays.jpg" width="720" height="419" alt="Figure 7. Who pays for each enrolled acre" loading="lazy"><p class="media-cap">Figure 7. Who pays for each enrolled acre</p><p class="media-links"><a href="press/figures/figure-7-who-pays.png" download>PNG, 131 KB</a></p></li>
+      <li><img src="press/thumbs/figure-8-effect-at-central-assumption.jpg" width="720" height="656" alt="Figure 8. What the contract achieves at our central assumption" loading="lazy"><p class="media-cap">Figure 8. What the contract achieves at our central assumption</p><p class="media-links"><a href="press/figures/figure-8-effect-at-central-assumption.png" download>PNG, 295 KB</a></p></li>
       <li><img src="press/thumbs/figure-9-route-to-statewide-payments.jpg" width="720" height="1785" alt="Figure 9. Route to statewide payments, with targets and fallbacks" loading="lazy"><p class="media-cap">Figure 9. Route to statewide payments, with targets and fallbacks</p><p class="media-links"><a href="press/figures/figure-9-route-to-statewide-payments.png" download>PNG, 830 KB</a></p></li>
   </ol>
 
@@ -463,7 +463,7 @@
 <script src="vendor/topojson-client-3.1.0.min.js"></script>
 <script src="js/geo.js"></script>
 <script src="js/india.js"></script>
-<script src="js/data.js?v=20261206-2"></script>
-<script src="js/site.js?v=20261206-2"></script>
+<script src="js/data.js?v=20261206-3"></script>
+<script src="js/site.js?v=20261206-3"></script>
 </body>
 </html>

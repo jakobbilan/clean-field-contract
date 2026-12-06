@@ -115,7 +115,7 @@ async def main():
         await page.wait_for_timeout(900)
         await page.evaluate("""(credit) => {
           const sub = document.querySelector('#fig-explorer .fig-sub');
-          if (sub) sub.textContent = 'At our central assumption, an effect of 5.9 percentage points on the unburnt share of enrolled land. Figures are for one year once the scheme covers all of Punjab.';
+          if (sub) sub.textContent = 'At our central assumption: burning falls by 10 percentage points on the enrolled acres that would otherwise burn (5.9 points across all enrolled land). Figures are for one year once the scheme covers all of Punjab.';
           document.querySelectorAll('.fig').forEach(f => { if (!f.querySelector('.press-credit')) { const c = document.createElement('p'); c.className = 'press-credit'; c.textContent = credit; f.appendChild(c); } });
         }""", CREDIT)
         for fid, name in FIGURES:

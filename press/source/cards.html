@@ -13,8 +13,10 @@
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; }
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-ext-400-normal.woff2") format("woff2"); font-weight: 400 500; unicode-range: U+20B9; }
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-ext-600-normal.woff2") format("woff2"); font-weight: 600; unicode-range: U+20B9; }
-:root { --ink: #1d2327; --ink-2: #48535a; --ink-3: #5b666c; --rule: #d4dada; --accent: #1d5c3f; --accent-soft: rgba(29, 92, 63, 0.12);
-  --deep: #0f3d29; --centre: #61957a; --delhi: #b7d0bf; --land: #e9eceb; --land-line: #9aa5a5; }
+:root { --ink: #1d2327; --ink-2: #48535a; --ink-3: #5b666c; --rule: #d4dada; --accent: #1b5e4b; --accent-soft: rgba(27, 94, 75, 0.12);
+  --deep: #0e3d30; --centre: #5f9683; --delhi: #b5d2c6; --land: #e9eceb; --land-line: #9aa5a5; }
+/* cards about burning use the fire red; the others the green of the contract (the same pair as the brief) */
+#card.fire { --accent: #c8501f; --accent-soft: rgba(200, 80, 31, 0.13); --deep: #8f2e12; }
 * { box-sizing: border-box; margin: 0; }
 body { background: #8a9396; }
 #card { position: relative; background: #ffffff; color: var(--ink); overflow: hidden; }
@@ -57,7 +59,7 @@ svg .white { fill: #ffffff; font-weight: 600; }
 (function () {
   var q = new URLSearchParams(location.search), n = +(q.get('n') || 1), f = q.get('f') || 'wide', wide = f !== 'tall', og = f === 'og';
   var card = document.getElementById('card');
-  card.className = og ? 'og' : wide ? 'wide' : 'tall';
+  card.className = (og ? 'og' : wide ? 'wide' : 'tall') + ([1, 2, 3].indexOf(n) >= 0 ? ' fire' : '');
   var W = og ? 470 : wide ? 640 : 920, H = og ? 514 : 560, C = Math.cos(30 * Math.PI / 180);
   var CARDS = {
     0: { s: 'The Clean Field Contract', t: 'A proposal to pay Punjab’s farmers for paddy fields left unburnt',
