@@ -21,8 +21,8 @@
   --red: #c8501f; --red-1: #fbe8de; --red-2: #f3c6ad; --loss: #8f2e12;
   /* the field, drawn as a satellite would see it */
   --bund: #e4e0d8; --straw: #d3c7a8; --straw-row: #ad9f7e; --stubble: #cfc4aa; --soil: #8a7f72;
-  --shoot: #8a8d80; --ash: #33312e; --ash-row: #4e4a45; --ember: #e2602b; --smoke: rgba(150, 150, 150, 0.62);
-  --crop: #a9aa9e; --crop-line: #8d8f82;
+  --shoot: #6a994e; --ash: #33312e; --ash-row: #4e4a45; --ember: #e2602b; --smoke: rgba(150, 150, 150, 0.62);
+  --crop: #9dbb84; --crop-line: #6f9655;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -144,8 +144,6 @@ a:hover { text-decoration-color: var(--ink); }
 .story.enter > * { animation: enter 0.32s ease-out both; }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
-.game.shake { animation: shake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
-@keyframes shake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(4px, -1px); } 30%, 50%, 70% { transform: translate(-7px, 1px); } 40%, 60% { transform: translate(7px, -1px); } }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
 .actions .go { margin-top: 0; }
 .again { display: inline-block; font-family: var(--sans); font-size: 1rem; font-weight: 600; line-height: 1.3; color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 3px; padding: 0.75rem 1.2rem; cursor: pointer; text-decoration: none; }
@@ -220,5 +218,5 @@ a:hover { text-decoration-color: var(--ink); }
 .notes details[open] summary { margin-bottom: var(--s3); }
 
 @media (prefers-reduced-motion: reduce) {
-  .ledger .new, .ledger .new.down, .bal.new .num, .moneybar.new .num, .bal.new.down .num, .moneybar.new.down .num, .story.enter > *, .game.shake, .field .flag { animation: none; }
+  .ledger .new, .ledger .new.down, .bal.new .num, .moneybar.new .num, .bal.new.down .num, .moneybar.new.down .num, .story.enter > *, .field .flag { animation: none; }
 }
