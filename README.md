@@ -55,7 +55,7 @@ recomputed once a week. If the monthly allowance runs out, the pipeline stops an
 
 `press/` holds the media materials listed at the bottom of the page: a one-page summary (PDF), six messages as
 landscape and portrait images, the brief's figures, four maps, thumbnails, and one ZIP with everything and the data.
-They are static files made from the data of 6 December 2026, redrawn that day after corrections to the text and the change to a green colour scheme; `press/social-card.png` is the preview image that link previews show (set in the page's `og:image` tag). To remake them after the data or the text change, run
+They are static files made from the data of 6 December 2026, redrawn that day after the text was aligned with the final presentation of 10 December 2026 (cost-benefit figures, checks, pass mark) and the brief moved to a green colour scheme (the map story keeps its warm colours); `press/social-card.png` is the preview image that link previews show (set in the page's `og:image` tag). To remake them after the data or the text change, run
 on a copy of the repository with its data:
 
     pip install playwright pillow && python -m playwright install chromium
@@ -98,7 +98,7 @@ To look at it locally: `python3 -m http.server 8000`, then open http://localhost
 `data/claims-register.csv` lists every number and finding on the page with its source, the page or table it
 comes from, the type of evidence and when it was checked (26 November to 6 December 2026). Figure 3 and the baler figure are
 recomputed from the CEEW survey microdata; the cost figures are taken from the group’s cost-benefit note.
-Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, and the balance of every choice. Rows 90 to 93 (6 December 2026) cover the two-agency checks, the 3-point pass mark and the caveat that tilling hides burn scars.
+Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, and the balance of every choice. Rows 90 to 93 (6 December 2026) cover the two-agency checks, the 3-point pass mark and the caveat that tilling hides burn scars. Rows 94 to 98 (6 December 2026) record the cost-benefit figures of the final presentation: the central assumption, the cost of public funds, the Monte Carlo result, officials judged on burnt area and the enrolment targets; rows 47 to 54, 63 and 67 were updated with them.
 
 ## Layout
 

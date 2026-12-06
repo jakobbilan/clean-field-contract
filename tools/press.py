@@ -31,7 +31,7 @@ CARDS = [(1, "01-punjab-share-of-smoke"), (2, "02-fire-counts"), (3, "03-timing-
 FIGURES = [("fig-counts", "figure-1-fire-counts-and-burnt-area"), ("fig-clock", "figure-2-timing-of-fires"),
            ("fig-costs", "figure-3-cost-of-alternatives"), ("fig-tried", "figure-4-what-has-been-tried"),
            ("fig-trial", "figure-5-trial-results"), ("fig-pay", "figure-7-who-pays"),
-           ("fig-explorer", "figure-8-effect-at-10-points"), ("fig-route", "figure-9-route-to-statewide-payments")]
+           ("fig-explorer", "figure-8-effect-at-central-assumption"), ("fig-route", "figure-9-route-to-statewide-payments")]
 
 FIG_CSS = """
 .chapter > * { max-width: 50rem !important; }
@@ -115,7 +115,7 @@ async def main():
         await page.wait_for_timeout(900)
         await page.evaluate("""(credit) => {
           const sub = document.querySelector('#fig-explorer .fig-sub');
-          if (sub) sub.textContent = 'At an effect of 10 percentage points on the unburnt share of enrolled land. Figures are for one year once the scheme covers all of Punjab.';
+          if (sub) sub.textContent = 'At our central assumption, an effect of 5.9 percentage points on the unburnt share of enrolled land. Figures are for one year once the scheme covers all of Punjab.';
           document.querySelectorAll('.fig').forEach(f => { if (!f.querySelector('.press-credit')) { const c = document.createElement('p'); c.className = 'press-credit'; c.textContent = credit; f.appendChild(c); } });
         }""", CREDIT)
         for fid, name in FIGURES:

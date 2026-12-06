@@ -35,18 +35,16 @@
   --land-line: #8f9c9c;
   --river: #6f93a8;
   --wind: #29475a;
-  --accent-soft: rgba(29, 92, 63, 0.12);
-  --punjab: #1d5c3f;
-  /* one green scale for every figure and map: pale tints for context, the deepest green for the proposal */
+  /* the map story keeps the warm colours of the fires; the brief below it is green */
+  --intro: #c8501f;
+  --intro-soft: rgba(200, 80, 31, 0.13);
+  /* one green scale for the brief's figures: pale tints for context, the deepest green for the proposal */
   --green-1: #e4eee7;
   --green-2: #b7d0bf;
   --green-3: #61957a;
   --accent: #1d5c3f;
   --green-5: #0f3d29;
-  /* fires keep the colour of fire */
-  --fire: #e06d1f;            /* fire detections on the drawn map */
   --fire-map: #ff8f45;        /* fire detections on satellite images */
-  --sat-mark: #8fd7aa;        /* Punjab and the field target on satellite images */
   --ash: #efe4d5;             /* burn scars on satellite images */
   --mute: #8b959a;
   --faint: #cfd5d7;
@@ -63,7 +61,7 @@
     --haze: #1b2124; --clear: #121719; --panel: #1e2528;
     --ink: #e2e7e6; --ink-2: #b0babd; --ink-3: #8e9a9e; --rule: #3c474b; --rule-2: #2c3538;
     --map-bg: #161d20; --land: #222d30; --india: #2a3639; --land-line: #55656a; --river: #5c86a0; --wind: #cfe3ee;
-    --accent-soft: rgba(118, 198, 154, 0.16); --punjab: #76c69a; --accent: #76c69a; --green-1: #1c2b23; --green-2: #2a4a38; --green-3: #4f8b69; --green-5: #b4e2c5; --fire: #ff8a4c;
+    --intro: #ff8a4c; --intro-soft: rgba(255, 138, 76, 0.18); --accent: #76c69a; --green-1: #1c2b23; --green-2: #2a4a38; --green-3: #4f8b69; --green-5: #b4e2c5;
     --mute: #77838a; --faint: #3d484c; --grid: #283235; --scar: #e6eae9; --scar-line: #5d6b70; --focus: #8ab8ff; --halo: rgba(18, 23, 25, 0.88); --card: rgba(24, 30, 33, 0.94);
   }
 }
@@ -72,7 +70,7 @@
   --haze: #1b2124; --clear: #121719; --panel: #1e2528;
   --ink: #e2e7e6; --ink-2: #b0babd; --ink-3: #8e9a9e; --rule: #3c474b; --rule-2: #2c3538;
   --map-bg: #161d20; --land: #222d30; --india: #2a3639; --land-line: #55656a; --river: #5c86a0; --wind: #cfe3ee;
-  --accent-soft: rgba(118, 198, 154, 0.16); --punjab: #76c69a; --accent: #76c69a; --green-1: #1c2b23; --green-2: #2a4a38; --green-3: #4f8b69; --green-5: #b4e2c5; --fire: #ff8a4c;
+  --intro: #ff8a4c; --intro-soft: rgba(255, 138, 76, 0.18); --accent: #76c69a; --green-1: #1c2b23; --green-2: #2a4a38; --green-3: #4f8b69; --green-5: #b4e2c5;
   --mute: #77838a; --faint: #3d484c; --grid: #283235; --scar: #e6eae9; --scar-line: #5d6b70; --focus: #8ab8ff; --halo: rgba(18, 23, 25, 0.88); --card: rgba(24, 30, 33, 0.94);
 }
 
@@ -148,7 +146,7 @@ html:not(.scars-ready) .step-scars { display: none !important; }
 .stage .hud.on { opacity: 1; }
 .stage .hud b { font-weight: 600; }
 .hud-key { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 0.05em; }
-.hud-key.fire { border-radius: 50%; background: var(--fire); }
+.hud-key.fire { border-radius: 50%; background: var(--intro); }
 .on-sat .hud-key.fire { background: var(--fire-map); }
 .hud-key.scar { background: var(--scar); }
 .on-sat .hud-key.scar { background: var(--ash); box-shadow: inset 0 0 0 1px var(--ink-3); }
@@ -159,16 +157,16 @@ html:not(.scars-ready) .step-scars { display: none !important; }
 .map .m-land { fill: var(--land); stroke: var(--land-line); stroke-width: 0.6px; }
 .map .m-india { fill: var(--india); stroke: none; }
 .map .m-pbbase { fill: var(--clear); stroke: none; }
-.map .m-pbfill { fill: var(--punjab); fill-opacity: 0.85; stroke: none; }
-.map .m-six { fill: var(--accent-soft); stroke: none; }
+.map .m-pbfill { fill: var(--intro); fill-opacity: 0.85; stroke: none; }
+.map .m-six { fill: var(--intro-soft); stroke: none; }
 .map .m-rivers { fill: none; stroke: var(--river); stroke-width: 1.1px; }
 .map .m-instates, .map .m-states { fill: none; stroke: var(--land-line); stroke-width: 0.8px; stroke-dasharray: 3 2; }
 .map .m-districts { fill: none; stroke: var(--ink-3); stroke-width: 0.6px; }
-.map .m-sixline { fill: none; stroke: var(--accent); stroke-width: 1.6px; }
+.map .m-sixline { fill: none; stroke: var(--intro); stroke-width: 1.6px; }
 .map .m-pbline { fill: none; stroke: var(--ink); stroke-width: 1.3px; }
 .map .m-inline { fill: none; stroke: var(--ink); stroke-width: 1.5px; stroke-linejoin: round; }
 .map .m-dim { fill: rgba(6, 10, 12, 0.42); }
-.on-sat .map .m-pbfill { fill: var(--sat-mark); fill-opacity: 0.3; }
+.on-sat .map .m-pbfill { fill: var(--fire-map); fill-opacity: 0.34; }
 .on-sat .map .m-six { fill: rgba(255, 255, 255, 0.1); }
 .on-sat .map .m-pbline, .on-sat .map .m-inline { stroke: #f3f6f5; }
 .on-sat .map .m-districts { stroke: rgba(243, 246, 245, 0.55); }
@@ -198,8 +196,8 @@ html:not(.scars-ready) .step-scars { display: none !important; }
 .on-sat .grat { stroke: #ffffff; stroke-opacity: 0.3; }
 .crosshair { stroke: var(--ink); stroke-opacity: 0.55; stroke-width: 0.8px; }
 .on-sat .crosshair { stroke: #ffffff; stroke-opacity: 0.6; }
-.target { fill: none; stroke: var(--accent); stroke-width: 2px; }
-.on-sat .target { stroke: var(--sat-mark); }
+.target { fill: none; stroke: var(--intro); stroke-width: 2px; }
+.on-sat .target { stroke: var(--fire-map); }
 .scalebar { fill: var(--ink); }
 .on-sat .scalebar { fill: #f3f6f5; }
 .inset .inset-bg { fill: var(--halo); stroke: var(--rule); stroke-width: 1px; }
@@ -347,6 +345,11 @@ table.terms tr:last-child th, table.terms tr:last-child td { border-bottom: 1px 
 .slider-scale .tick { position: absolute; top: 11px; transform: translateX(-50%); text-align: center; white-space: nowrap; }
 .slider-scale .tick::before { content: ""; position: absolute; left: 50%; top: -10px; width: 1px; height: 7px; background: var(--ink-3); }
 .slider-scale .tick b { display: block; color: var(--ink); font-weight: 600; }
+.slider-scale .lab { display: block; }
+@media (max-width: 599px) {            /* the pass mark and our assumption sit close together: their labels take two rows */
+  .slider-wrap { padding-bottom: 4.2rem; }
+  .slider-scale .tick-low .lab { padding-top: 1.2em; }
+}
 .explorer-read { font-size: 1.1rem !important; line-height: 1.55; margin: var(--s4) 0 var(--s5) !important; }
 .explorer-read b { font-weight: 600; }
 

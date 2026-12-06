@@ -23,7 +23,7 @@
   function isoDate(s) { return new Date(s + 'T00:00:00Z'); }
   function longDate(dt) { return dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear(); }
   function shortDate(dt) { return dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()].slice(0, 3); }
-  function roundAbout(v) { return v >= 1000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10; }
+  function roundAbout(v) { return v >= 10000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10; }
 
   /* ------------------------------------------------------------ geometry */
   var IN = window.CFC_INDIA || null;
@@ -525,7 +525,7 @@
   function drawFires(force) {
     if (!ctx || !cam || flying) return;
     var onSat = stageEl.classList.contains('on-sat'), onScars = active >= 0 && !!STEPS[active].scars;
-    var key = [fireState.key, cam.k.toFixed(3), cam.tx.toFixed(1), cam.ty.toFixed(1), W, H, dpr, onSat, onScars, tok('--fire')].join('|');
+    var key = [fireState.key, cam.k.toFixed(3), cam.tx.toFixed(1), cam.ty.toFixed(1), W, H, dpr, onSat, onScars, tok('--intro')].join('|');
     var dmax = fireState.dayMax, full = force || key !== fireDrawn.key || dmax < fireDrawn.day;
     if (!full && dmax === fireDrawn.day) return;
     var from = full ? -1 : fireDrawn.day;
@@ -546,7 +546,7 @@
       }
       ctx.fill();
     }
-    ctx.fillStyle = tok(onSat ? '--fire-map' : '--fire');
+    ctx.fillStyle = tok(onSat ? '--fire-map' : '--intro');
     ctx.beginPath();
     for (i = i0; i < i1; i++) {
       p = pts[i]; x = tx + k * p.wx; y = ty + k * p.wy;
@@ -1113,10 +1113,10 @@
         band.className = 'band'; band.style.left = pos(M.trialLow);
         band.style.width = 'calc((100% - 18px) * ' + ((M.trialHigh - M.trialLow) / (hi - lo)).toFixed(4) + ')';
         scaleEl.appendChild(band);
-        [[1, '1', ''], [M.passMark, String(M.passMark), 'pass mark'], [10, '10', 'our assumption'], [15, '15', ''], [20, '20', '']].forEach(function (t) {
+        [[1, '1', ''], [M.passMark, String(M.passMark), 'pass mark'], [M.assumed, String(M.assumed), 'our assumption'], [10, '10', ''], [15, '15', ''], [20, '20', '']].forEach(function (t) {
           var sp = document.createElement('span');
-          sp.className = 'tick'; sp.style.left = pos(t[0]);
-          sp.innerHTML = '<b>' + t[1] + '</b>' + (t[2] ? t[2] : '');
+          sp.className = 'tick' + (t[0] === M.assumed ? ' tick-low' : ''); sp.style.left = pos(t[0]);
+          sp.innerHTML = '<b>' + t[1] + '</b>' + (t[2] ? '<span class="lab">' + t[2] + '</span>' : '');
           scaleEl.appendChild(sp);
         });
       }
