@@ -55,7 +55,7 @@ recomputed once a week. If the monthly allowance runs out, the pipeline stops an
 
 `press/` holds the media materials listed at the bottom of the page: a one-page summary (PDF), six messages as
 landscape and portrait images, the brief's figures, four maps, thumbnails, and one ZIP with everything and the data.
-They are static files made from the data of 1 December 2026, with Figures 4, 7, 8 and 9 redrawn on 3 December 2026 after corrections to the text; `press/social-card.png` is the preview image that link previews show (set in the page's `og:image` tag). To remake them after the data or the text change, run
+They are static files made from the data of 6 December 2026, redrawn that day after corrections to the text and the change to a green colour scheme; `press/social-card.png` is the preview image that link previews show (set in the page's `og:image` tag). To remake them after the data or the text change, run
 on a copy of the repository with its data:
 
     pip install playwright pillow && python -m playwright install chromium
@@ -91,14 +91,14 @@ To look at it locally: `python3 -m http.server 8000`, then open http://localhost
 | Figure 8 | Explorer: acres no longer burnt, deaths averted and public money at any assumed effect |
 | Figure 9 | From notification to statewide payments, with targets and fallbacks |
 | Sharing | WhatsApp and e-mail links, copy link, and a print layout that turns the page into a printable brief |
-| Game | A separate page, `play/`: the player farms 4 acres for two harvests, under today’s rules and then with the contract, and an account shows what each choice costs. Linked from the chapter on why farmers burn and from Media materials |
+| Game | A separate page, `play/`: the player farms 4 acres for two harvests, under today’s rules and then with the contract, and an account shows what each choice costs. A progress line names each step; on phones the bar at the foot of the screen holds the balance and the next step. The game ends on one screen that sums up both harvests, with confetti if the 2027 field stays clean and drifting smoke if it burns (both off when the reader asks for less motion). Linked from the chapter on why farmers burn and from Media materials |
 
 ## Verification
 
 `data/claims-register.csv` lists every number and finding on the page with its source, the page or table it
-comes from, the type of evidence and when it was checked (26 November to 1 December 2026). Figure 3 and the baler figure are
+comes from, the type of evidence and when it was checked (26 November to 6 December 2026). Figure 3 and the baler figure are
 recomputed from the CEEW survey microdata; the cost figures are taken from the group’s cost-benefit note.
-Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, and the balance of every choice.
+Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, and the balance of every choice. Rows 90 to 93 (6 December 2026) cover the two-agency checks, the 3-point pass mark and the caveat that tilling hides burn scars.
 
 ## Layout
 
@@ -116,7 +116,7 @@ Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, 
 | `data/claims-register.csv` | Source, locator and check date for every claim on the page |
 | `data/*.json` | Written by the pipeline: `assets.json`, `windfield.json`, `live.json`, `fires-<season>.json`, `burnt.json` |
 | `assets/` | Satellite images and the photograph, downloaded by the pipeline; `assets/burn/` holds one burn-scar image per season |
-| `icon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The page icon: a grid of plots, one flagged |
+| `icon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The page icon: a dark green dot (light green on dark browser themes) |
 | `pipeline/` | Python, standard library only, with offline tests |
 | `tools/refs.py` | Numbers citations by first appearance and orders the reference list; fails on a missing entry |
 | `tools/figures.mjs` | Rewrites the CSV files from `js/data.js` |
@@ -128,10 +128,12 @@ Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, 
 - Text: edit `index.html`. Cite with `<sup class="refs"><a href="#r-key"></a></sup>`, add `<li id="r-key">…</li>`
   to the reference list, then run `python3 tools/refs.py`.
 - Numbers: edit `js/data.js`, then run `node tools/figures.mjs`.
+- After changing `css/site.css`, `js/data.js` or `js/site.js`, raise the `?v=` date on its tag in `index.html`, so that
+  browsers fetch the new file instead of a cached one.
 - Sources, places and dates used by the pipeline: `pipeline/config.py`.
 - Game: numbers at the top of `play/play.js`, text in the same file, sources at the foot of `play/index.html`.
   After a change, raise the `?v=` number on `play.css` and `play.js` in `play/index.html` so browsers fetch the new files,
-  update the claims register (rows 71 to 89) and, if the farm or the prices change, run `python tools/game_card.py`.
+  update the claims register (rows 71 to 89, 91 and 92) and, if the farm or the prices change, run `python tools/game_card.py`.
 
 ## The pipeline
 

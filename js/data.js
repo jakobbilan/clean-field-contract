@@ -48,7 +48,9 @@ window.CFC_DATA = {
     deathsPerAcre: 0.008022,           // 380 deaths per 1% cut (Lan et al. 2022) over 47.37 lakh burnt acres (2024)
     publicFixedCrore: 679,             // payments that do not depend on the effect (621) plus administration (58)
     publicPerPointCrore: 7.6,          // extra final payments per percentage point of effect
-    breakEven: 0.41, assumed: 10,               // break-even effect, lead case (complete proposal, 3 Dec 2026, Table 7.3) passMark: 5, trialLow: 7.7, trialHigh: 11.5,
+    breakEven: 0.41, assumed: 10,      // break-even effect, lead case (complete proposal, 3 Dec 2026, Table 7.3)
+    passMark: 3,                       // points; pass mark for central money from 2028 (group decision, 6 Dec 2026)
+    trialLow: 7.7, trialHigh: 11.5,    // effects measured in the 2019 trial (Jack et al. 2025, Table 1)
     vslLakh: 127,                      // value of a statistical life, Indian case for 2027 (Robinson, Hammitt and O'Keeffe 2019), rupees lakh
     punjabCrore: 281, centreCrore: 355, delhiCrore: 118, publicCrore: 755,
     // NPV 2027-2036 at 9.5%, roll-out of half the villages in 2027 (complete proposal, 3 Dec 2026, Table 7.3)

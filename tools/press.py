@@ -24,7 +24,7 @@ ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
 OUT = ROOT / "press"
 CHROME = os.environ.get("CHROME")            # optional path to a Chromium binary
 CREDIT = ("From: The Clean Field Contract, policy brief by Abbasov, Bilan, Goncalves, Isgandarli, King, Philip and Zatti, "
-          "November 2026. jakobbilan.github.io/clean-field-contract")
+          "December 2026. jakobbilan.github.io/clean-field-contract")
 
 CARDS = [(1, "01-punjab-share-of-smoke"), (2, "02-fire-counts"), (3, "03-timing-of-fires"),
          (4, "04-trial-result"), (5, "05-the-proposal"), (6, "06-what-has-to-happen")]
@@ -201,7 +201,8 @@ Contents
   clean-field-contract-summary.pdf   One A4 page: the problem, the evidence, the proposal, costs and recommendations
   key-messages/                      Six messages, each as a landscape (1600 x 900) and a portrait (1080 x 1350) image
   figures/                           The brief's figures with titles, notes and sources, at twice screen resolution
-  maps/                              Three maps (1600 x 900, JPEG): smoke and wind, fires in 2021, the six districts
+  maps/                              Four maps (1600 x 900, JPEG): smoke and wind, fires in 2021, the six districts,
+                                     and this season's burn scars
   data/                              The data behind Figures 1, 3 and 5, and a register of every figure's source
 
 Reuse

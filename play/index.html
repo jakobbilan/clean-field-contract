@@ -22,10 +22,11 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../fonts/stix-two-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/fira-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="play.css?v=8">
+<link rel="stylesheet" href="play.css?v=9">
 </head>
 <body class="at-title">
 <header class="top"><a href="../">The Clean Field Contract</a><a href="#sources">Sources</a></header>
+<nav class="progress" id="progress" aria-label="Your progress"></nav>
 <div class="game">
   <main class="story" id="story">
     <h1>Would you burn it?</h1>
@@ -42,7 +43,7 @@
     <section class="account" id="account" aria-labelledby="acct-h"></section>
   </div>
 </div>
-<section class="moneybar" id="moneybar" aria-label="Your balance"></section>
+<div class="dock" id="dock"><section class="moneybar" id="moneybar" aria-label="Your balance"></section><div class="dock-act" id="dock-act"></div></div>
 <p class="sr-only" id="live" aria-live="polite"></p>
 
 <footer class="notes" id="sources">
@@ -55,7 +56,7 @@
     <li>Balers: 69% of the farmers who sent their straw off the field gave it away, 28% paid to have it cleared, and 15% said it was collected late (Kemanth, Singh and Ignatious 2024).</li>
     <li>Late sowing: a week’s delay costs about 1.5 quintals of wheat an acre, against an average yield of 22 (<a href="https://piyushgandhi1210.github.io/files/Piyush_Job_Market_Paper.pdf">Gandhi 2025</a>, p. 8, note 2, citing Punjab Agricultural University). Wheat is valued at the support price for 2027–28, ₹2,610 a quintal (<a href="https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2316941">Cabinet decision of 30 September 2026</a>). Sowing 2 days late on 4 acres loses about 1.7 quintals, worth ₹4,474, shown as ₹4,500. A full week’s delay would cost about ₹3,900 an acre, more than the contract’s ₹2,000, so machines that come too late remain a risk for the contract; the policy brief describes the fallback.</li>
     <li>Fines: ₹10,000 per incident for farmers with 2 acres or more but less than 5 (<a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2071574">G.S.R. 690(E) of 6 November 2024</a>). In 2018–19, the fines collected in Punjab came to ₹29 for each landholding estimated to have burned (<a href="https://www.lse.ac.uk/granthaminstitute/publication/are-crop-residue-burning-bans-effective-evidence-from-india/">Khanna, Mahajan and Ramanujam 2025</a>, Table 2). In 2024 and 2025, more than 90% of large fires in Punjab burned after 3 pm (<a href="https://iforest.global/wp-content/uploads/2025/12/StubbleBurning_StatusReport_2025_Website.pdf">iFOREST 2025</a>).</li>
-    <li>The contract: ₹500 an acre on enrolment and ₹2,000 after a season with no burn scar on any registered plot; no advance the next season after a burn; payment refused only after a second, independent check; appeals within 15 days; a design standard that pays no more than 1 in 10 burnt fields; Punjab pays in 2027, and the Centre and Delhi from 2028. Our proposal, set out in the <a href="../#contract">policy brief</a>.</li>
+    <li>The contract: ₹500 an acre on enrolment and ₹2,000 after a season with no burn scar on any registered plot; no advance the next season after a burn; two agencies check every plot, and payment is refused only if a burn is seen twice; appeals within 15 days; a design standard that pays no more than 1 in 10 burnt fields; Punjab pays in 2027, and the Centre and Delhi from 2028 if burning in the contract’s villages is at least 3 percentage points lower. Our proposal, set out in the <a href="../#contract">policy brief</a>.</li>
     <li>Checks: Sentinel-2 photographs Punjab about every five days (<a href="https://www.ceew.in/sites/default/files/ceew-improving-crop-residue-burning-monitoring-satellite-imagery.pdf">CEEW 2026</a>).</li>
     <li>The trial: Jack, Jayachandran, Kala and Pande (2025), Money (not) to burn, <i>American Economic Review: Insights</i> 7(1), 39–55, Table 1 (<a href="https://doi.org/10.1257/aeri.20230431">doi.org/10.1257/aeri.20230431</a>).</li>
     <li>Lives: Lan and colleagues estimate 380 early deaths a year in India for each 1% cut in Punjab’s post-monsoon burning (<a href="https://doi.org/10.1038/s41467-022-34093-z">Lan et al. 2022</a>). Spread over the 19.17 lakh hectares that burned in 2024, that is one death for every 125 acres; our calculation, as in the brief.</li>
@@ -64,6 +65,6 @@
   </details>
   <p>Made by Elchin Abbasov, Jakob Bilan, Timeo Goncalves, Narmin Isgandarli, Jack King, Ann Mary Philip and Cosimo Zatti, School of Public Policy, London School of Economics and Political Science. The views are their own. Typefaces: STIX Two Text and Fira Sans (SIL Open Font Licence).</p>
 </footer>
-<script src="play.js?v=8"></script>
+<script src="play.js?v=9"></script>
 </body>
 </html>

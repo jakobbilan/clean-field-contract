@@ -135,11 +135,11 @@
       if (mach) {
         const { x, y, kind } = mach, cx = x + S / 2;
         if (kind === "combine") {
-          s += box(cx - 15, y - 34, cx + 15, y - 4, 16, "#c8603e", "#8a3420", "#a8432a") + box(cx - 8, y - 16, cx + 8, y - 6, 9, "#e7e2d6", "#9aa0a3", "#b8bdc0", 16) +
+          s += box(cx - 15, y - 34, cx + 15, y - 4, 16, "#3d7a56", "#1f4f36", "#2c6346") + box(cx - 8, y - 16, cx + 8, y - 6, 9, "#e7e2d6", "#9aa0a3", "#b8bdc0", 16) +
                box(x + 4, y - 3, x + S - 4, y + 4, 6, "#9aa0a3", "#5d6367", "#7a8186");
         } else {
           s += kind === "seeder" ? box(x + 6, y - 4, x + S - 6, y + 3, 5, "#7a8186", "#4a4f52", "#5d6367") : box(cx - 12, y - 16, cx + 12, y + 2, 11, "#d9b25a", "#9c7a32", "#b48d3e");
-          s += box(cx - 10, y + 5, cx + 10, y + 29, 12, "#c8603e", "#8a3420", "#a8432a") + box(cx - 7, y + 15, cx + 7, y + 27, 9, "#e7e2d6", "#9aa0a3", "#b8bdc0", 12);
+          s += box(cx - 10, y + 5, cx + 10, y + 29, 12, "#3d7a56", "#1f4f36", "#2c6346") + box(cx - 7, y + 15, cx + 7, y + 27, 9, "#e7e2d6", "#9aa0a3", "#b8bdc0", 12);
         }
       }
       if (fire) for (const p of plots) if (p.u > 0 && p.u < 1) for (const f of RF) {
@@ -320,21 +320,46 @@
   }
 
   // Screens
-  function show(html, acts = {}) {
+  // Where the player is. A second decision in the same season stays on its step.
+  const STEPS = ["your guess", "the 2026 harvest", "your choice in 2026", "your 2026 result", "what farmers say",
+                 "the contract", "your choice in 2027", "the December check", "the end"];
+  const prog = $("progress"), dockAct = $("dock-act");
+  function progress(i) {
+    if (!prog) return;
+    prog.innerHTML = `<ol aria-hidden="true">${STEPS.map((s, k) => `<li class="${k < i ? "done" : k === i ? "now" : ""}"></li>`).join("")}</ol>` +
+      `<p><b>Step ${i + 1} of ${STEPS.length}</b>: ${STEPS[i]}</p>`;
+  }
+  // On phones the bar at the foot of the screen carries the next step, so it is always in reach
+  function dock(p, hint) {
+    if (!dockAct) return;
+    dockAct.innerHTML = p ? (p.href ? `<a class="go" href="${p.href}">${p.label}</a>`
+        : `<button class="go" type="button" data-go="${p.go}"${p.wait ? ` disabled data-label="${p.label}"` : ""}>${p.wait || p.label}</button>`)
+      : hint ? `<p class="dock-hint">${hint}</p>` : "";
+  }
+  function show(html, acts = {}, opt = {}) {
     clearInterval(ticker); ticker = null;
     story.innerHTML = html;
+    if (!reduce) { story.classList.remove("enter"); void story.offsetWidth; story.classList.add("enter"); }
     renderFarm();
-    story.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+    progress(opt.step || 0);
+    dock(opt.primary, opt.hint);
+    const bind = root => root.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+      if (b.disabled) return;
       const f = acts[b.dataset.go];
       if (f) f();
     }));
+    bind(story);
+    if (dockAct) bind(dockAct);
     const head = story.querySelector("h1, h2");
     if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
     window.scrollTo(0, 0);
   }
+  function ready() {                       // the wait is over: the next step can be taken
+    document.querySelectorAll(".go[disabled]").forEach(b => { b.disabled = false; if (b.dataset.label) b.textContent = b.dataset.label; });
+  }
   const fact = (k, v) => `<span class="f"><span class="k">${k}</span> ${v}</span>`;
   const choice = (go, t, s, fs) => `<button class="choice" type="button" data-go="${go}"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ""}${fs && fs.length ? `<span class="facts">${fs.join("")}</span>` : ""}</button>`;
-  const next = (go, t) => `<button class="go" type="button" data-go="${go}">${t}</button>`;
+  const next = (go, t, wait) => `<button class="go primary" type="button" data-go="${go}"${wait ? ` disabled data-label="${t}"` : ""}>${wait || t}</button>`;
   const B = v => `<b>${v}</b>`, NEG = v => `<b class="neg">${v}</b>`, POS = v => `<b class="pos">${v}</b>`;
   const gain = () => R.h ? [fact("Contract", POS(`+${inr(T.final)} if no burn scar`))] : [];
   const lose = () => R.h ? [fact("Contract", NEG(`you lose ${inr(T.final)}`))] : [];
@@ -347,7 +372,7 @@
       <h2 class="ask">Before you start: why do you think most farmers burn their straw?</h2>
       <div class="choices">${GUESSES.map(g => choice(g.k, g.t)).join("")}</div>
       <p class="aside">Pick one to start. It takes about 3 minutes, and nothing you choose is stored.</p>`,
-      Object.fromEntries(GUESSES.map(g => [g.k, () => { G.guess = g.k; harvest(0); intro(); }])));
+      Object.fromEntries(GUESSES.map(g => [g.k, () => { G.guess = g.k; harvest(0); intro(); }])), { step: 0 });
   }
 
   function intro() {
@@ -358,7 +383,8 @@
         <li>Burning is banned, with a fine of ${B(inr(N.fine))} for a farm your size. Few farmers are ever fined.</li>
         <li>Under today’s rules, nobody pays you for a clean field.</li>
       </ul>
-      ${next("next", "Decide what to do with the straw")}`, { next: choose });
+      ${next("next", "Decide what to do with the straw")}`, { next: choose },
+      { step: 1, primary: { go: "next", label: "Decide what to do with the straw" } });
     scene.harvest();
   }
 
@@ -374,7 +400,8 @@
         ${choice("baler", "Call a baler", "He takes the straw away for free on 13 November. Then you sow with a zero-till drill.", [fact("Cost", B(inr(T.drill))), fact("Wheat sown", "14 Nov, on time"), fact("Fire", "none"), ...gain()])}
       </div>
       <p class="aside">Prices are what farmers paid in 2022 and Punjab’s official hire rates.</p>`,
-      { burn: () => { R.route = "burn"; burn(0); }, seeder: hireSeeder, baler: callBaler });
+      { burn: () => { R.route = "burn"; burn(0); }, seeder: hireSeeder, baler: callBaler },
+      { step: c ? 6 : 2, hint: "Pick one of the three options" });
     if (R.h) scene.harvest();
   }
 
@@ -404,7 +431,7 @@
         ${choice("clean", "Keep the field clean", "He sows tomorrow, 4 November.", [fact("Extra cost", B(inr(T.unburnt))), fact("Fire", "none"), ...gain()])}
       </div>
       <p class="aside">${B("Nearly half")} of the farmers who hired a Super Seeder in 2022 burned the loose straw first, most of them so that the machine would run smoothly.</p>`,
-      { loose: burnLoose, clean: seederClean });
+      { loose: burnLoose, clean: seederClean }, { step: R.h ? 6 : 2, hint: "Pick one of the two options" });
     scene.arrive();
   }
   function burnLoose() {
@@ -433,7 +460,7 @@
         ${choice("burn", "Burn it tonight", `You sow tomorrow, ${long(DAY.balerCall + 1)}.`, [fact("Extra cost", B("₹0")), fact("Wheat sown", "on time"), fact("Fire", `all ${N.acres} acres`), ...lose()])}
       </div>
       <p class="aside">In 2022, ${B("15%")} of farmers who sent their straw away said it was collected late.</p>`,
-      { wait: balerWait, burn: () => burn(DAY.balerCall) });
+      { wait: balerWait, burn: () => burn(DAY.balerCall) }, { step: R.h ? 6 : 2, hint: "Pick one of the two options" });
     scene.neighbours();
   }
   function balerWait() {
@@ -449,12 +476,11 @@
     R.phase = "clear";                      // the field is cleared first; the view moves to December for the check
     const run = R;
     show(`<h1 class="sh">December: the check</h1>
-      <p>Satellite images of every enrolled plot are checked for burn scars, which show whatever time the fire was lit.</p>
+      <p>Two agencies check satellite images of every enrolled plot for burn scars. A scar shows whatever time the fire was lit.</p>
       <p class="verdict" id="verdict" role="status"></p>
-      <div id="then" hidden>
-        <p class="aside">A second, independent check must confirm a burn before any payment is refused, and farmers can appeal within 15 days.</p>
-        ${next("next", "See your harvest")}
-      </div>`, { next: result });
+      <p class="aside" id="then" hidden>A burn must be seen twice, by both agencies or by one of them and a third image, before any payment is refused. Farmers can appeal within 15 days.</p>
+      ${next("next", "See how your season ended", "Checking your fields")}`, { next: final },
+      { step: 7, primary: { go: "next", label: "See how your season ended", wait: "Checking your fields" } });
     fCap.textContent = `Your ${N.acres} acres`;
     if (R.anim === "baler") dateRun(DAY.balerCall, DAY.balerNew + 1, 2700);
     const done = () => {
@@ -468,6 +494,7 @@
         ? `No burn scar on any of your plots: ${POS("+" + inr(T.final))} is paid on 18 December.`
         : `Burn scars found: ${NEG("no " + inr(T.final))}, and no advance next year.`;
       $("then").hidden = false;
+      ready();
     };
     scene.play(R.anim, () => setTimeout(() => {
       if (run !== R) return;
@@ -490,10 +517,8 @@
       <div class="end"><dt>Your balance</dt><dd>${money(balance(run))}</dd></div>
     </dl>`;
   }
-  function resultText(k, c) {
+  function resultText(k) {
     const fines = `Most large fires in Punjab now burn after 3 pm, when the satellites that count fires have passed. In 2018–19, fines collected came to ${B("₹" + N.finesCollected)} for each farm estimated to have burned.`;
-    const keep = `You keep the ${inr(T.advance)} advance, but there is no advance next year.`;
-    const clean = `A clean field would have left you ahead: ${POS("+" + inr(plan("seeder").contract))} with the Super Seeder, ${POS("+" + inr(plan("baler").contract))} with the baler.`;
     const T0 = {
       burn: ["You burned the straw", `Burning was the cheapest choice: ${B(inr(T.drill))} in all, and no fine.`, fines],
       "baler-burn": ["You burned the straw", `Burning saved you ${B(inr(T.loss))} of lost wheat, and nobody fined you.`, fines],
@@ -501,26 +526,19 @@
       seeder: ["You kept the field clean", `It cost you ${NEG(inr(plan("burn").today - plan("seeder").today))} more than burning, and nobody paid you for it.`, ""],
       baler: ["You kept the field clean, and sowed late", `Waiting cost you ${NEG(inr(T.loss))} of wheat, and nobody paid you for the clean field.`, ""]
     };
-    const T1 = {
-      burn: [`You burned the straw and lost the ${inr(T.final)}`, clean, keep],
-      "baler-burn": [`You burned the straw and lost the ${inr(T.final)}`, clean, keep],
-      loose: [`You burned the loose straw and lost the ${inr(T.final)}`, `To save ${inr(T.unburnt)}, you lost ${NEG(inr(T.final))}: one burn scar on any plot is enough.`, keep],
-      seeder: ["You kept the field clean, and the contract paid", `After paying for the machine you end ${POS("+" + inr(plan("seeder").contract))}. Burning would have left you ${NEG(signed(plan("burn").contract))}.`, ""],
-      baler: ["You kept the field clean, and the contract paid", `Even after the lost wheat you end ${POS("+" + inr(plan("baler").contract))}. Burning would have left you ${NEG(signed(plan("burn").contract))}.`, ""]
-    };
-    return (c ? T1 : T0)[k];
+    return T0[k];
   }
   function result() {
     const f = row("fine");
     if (f) { f.st = "done"; f.a = 0; f.n = "Not fined"; R.fresh.push(f.id); }
-    const c = R.h === 1;
-    const [h, key, note] = resultText(outcome(R), c);
+    const [h, key, note] = resultText(outcome(R));
     show(`<h1 class="sh">${h}</h1>
       <p class="key">${key}</p>
       ${outcomeList(R)}
       ${note ? `<p class="aside">${note}</p>` : ""}
-      ${next("next", c ? "Compare your two harvests" : "See what farmers say")}`, { next: c ? final : reveal });
-    if (!c && R.anim && !R.played) {
+      ${next("next", "See what farmers say")}`, { next: reveal },
+      { step: 3, primary: { go: "next", label: "See what farmers say" } });
+    if (R.anim && !R.played) {
       R.played = true;
       scene.play(R.anim);
       if (R.anim === "baler") dateRun(DAY.balerCall, DAY.balerNew + 1, 3400);
@@ -539,7 +557,8 @@
       <p class="aside">Farmers could give more than one reason.</p>
       <p>The most common reason was the machine: ${B("7 in 10")} of these farmers burned only the loose straw and used a machine for the rest.</p>
       <p>${FEEDBACK[G.guess]}</p>
-      ${next("next", "Play the 2027 harvest")}`, { next: enrol });
+      ${next("next", "Play the 2027 harvest")}`, { next: enrol },
+      { step: 4, primary: { go: "next", label: "Play the 2027 harvest" } });
   }
 
   function enrol() {
@@ -553,7 +572,8 @@
         <li>In December, you get ${B(inr(T.final))} more, ${inr(N.final)} an acre, if satellites find no burn scar on any of your plots.</li>
         <li>If any plot burns, you lose the ${inr(T.final)} and get no advance next year. Fines still apply.</li>
       </ul>
-      ${next("next", "Go to the harvest")}`, { next: choose });
+      ${next("next", "Go to the harvest")}`, { next: choose },
+      { step: 5, primary: { go: "next", label: "Go to the harvest" } });
   }
 
   const what = run => ({ burn: "burned the straw", "baler-burn": "burned the straw", loose: "burned the loose straw",
@@ -563,26 +583,99 @@
 
   function final() {
     const [a, b] = G.runs;
+    const f = row("fine");
+    if (f && f.st === "risk") { f.st = "done"; f.a = 0; f.n = "Not fined"; R.fresh.push(f.id); }
+    const won = b.fire === "none", k = outcome(b);
     const cell = (run, p, v) => planKey(run) === p.k ? `<td class="you"><b>${money(v)}</b> <span class="tag">you</span></td>` : `<td>${money(v)}</td>`;
     const rows = PLAN.map(p => `<tr><th scope="row">${p.t}</th>${cell(a, p, p.today)}${cell(b, p, p.contract)}</tr>`).join("");
-    show(`<h1 class="sh">Your two harvests</h1>
-      <p class="key">Under today’s rules, burning is the cheapest choice. With the contract, keeping the field clean pays more.</p>
-      <p>In 2026 you ${what(a)}: ${money(balance(a))}. In 2027 you ${what(b)}: ${money(balance(b))}.</p>
+    const head = won ? "Congratulations, your field stayed clean" : "Your field burned, and the contract did not pay";
+    const key = won
+      ? `The satellites found no burn scar, so the contract paid you ${POS("+" + inr(T.final))} on 18 December, and next June you get the advance again.`
+      : `The satellites found burn scars, so you lost the ${NEG(inr(T.final))} final payment, and there is no advance next year.`;
+    const then = won
+      ? (k === "seeder" ? `After paying for the machine you end ${POS("+" + inr(plan("seeder").contract))}.` : `Even after the lost wheat you end ${POS("+" + inr(plan("baler").contract))}.`) +
+        ` Burning would have left you ${NEG(signed(plan("burn").contract))}.`
+      : k === "loose" ? `To save ${inr(T.unburnt)}, you lost ${inr(T.final)}: one burn scar on any plot is enough.`
+      : `A clean field would have left you ahead: ${POS("+" + inr(plan("seeder").contract))} with the Super Seeder, ${POS("+" + inr(plan("baler").contract))} with the baler.`;
+    const arc = a.fire !== "none" && won ? "The contract changed your choice: you burned when nobody paid for a clean field, and kept it clean when someone did."
+      : a.fire === "none" && won ? "You kept the field clean both times. Under today’s rules that cost you money; with the contract it paid."
+      : a.fire !== "none" ? `You burned both times. With the contract, that cost you the ${inr(T.final)} final payment.`
+      : `You kept the field clean when nobody paid for it, then burned when a clean field would have paid ${inr(T.final)}.`;
+    show(`<h1 class="sh">${head}</h1>
+      <p class="key">${key}</p>
+      <p>${then}</p>
+      ${outcomeList(b)}
+      <h2 class="sum-h">Your two harvests</h2>
+      <p>In 2026, under today’s rules, you ${what(a)}: ${money(balance(a))}. In 2027, with the contract, you ${what(b)}: ${money(balance(b))}. ${arc}</p>
       <div class="table"><table>
         <caption>What each way of clearing ${N.acres} acres leaves you with</caption>
         <thead><tr><th scope="col">Choice</th><th scope="col">Today’s rules</th><th scope="col">With the contract</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
+      <p>Under today’s rules, burning is the cheapest choice. With the contract, keeping the field clean pays more.</p>
       <p>Every 125 acres that stop burning avert about ${B("one early death a year")} in India, on our estimate: roughly one for every 30 farms like yours.</p>
       <p>A 2019 trial in 171 Punjab villages found that paying part of the money up front reduced burning, while paying only after the check did not.</p>
-      <p>Punjab pays the contract in 2027. From 2028, if villages in the contract burn at least 5 percentage points less than villages waiting to join, the Centre pays ₹1,500 and Delhi ₹500 of each ₹2,000, for certified clean acres only.</p>
+      <p>Punjab pays the contract in 2027. From 2028, if villages in the contract burn at least 3 percentage points less than villages waiting to join, the Centre pays ₹1,500 and Delhi ₹500 of each ₹2,000, for certified clean acres only.</p>
       <p class="line">Clean fields pay.</p>
-      <p class="actions"><a class="go" href="../">Read the policy brief</a><button class="again" type="button" data-go="again">Play again</button></p>
+      <p class="actions">${won ? `<a class="go primary" href="../">Read the policy brief</a><button class="again" type="button" data-go="again">Play again</button>`
+        : `<button class="go primary" type="button" data-go="again">Try again</button><a class="again" href="../">Read the policy brief</a>`}</p>
       <p class="share"><a id="wa" href="https://wa.me/" target="_blank" rel="noopener">Share on WhatsApp</a><button type="button" data-go="copy">Copy the link</button><span id="copied" role="status"></span></p>
       <p class="aside">The Clean Field Contract is a proposal by students at the London School of Economics, not a government scheme.</p>`,
-      { again: () => { G.runs = []; harvest(0); scene.reset("ripe"); intro(); }, copy: copyLink });
+      { again: () => { G.runs = []; harvest(0); scene.reset("ripe"); intro(); }, copy: copyLink },
+      { step: 8, primary: won ? { href: "../", label: "Read the policy brief" } : { go: "again", label: "Try again" } });
     const text = `Would you burn it? I farmed ${N.acres} acres in Punjab for two harvests. Under today’s rules I ${what(a)} (${signed(balance(a))}); with the Clean Field Contract I ${what(b)} (${signed(balance(b))}).`;
     $("wa").href = "https://wa.me/?text=" + encodeURIComponent(`${text} ${LINK}`);
+    live.textContent = won ? "You won: your field stayed clean and the contract paid." : "You lost the final payment: your field burned.";
+    burst(won);
+  }
+
+  // Confetti for a clean field, smoke for a burnt one. Off for anyone who asks for less motion.
+  function burst(won) {
+    if (reduce) return;
+    const cv = document.createElement("canvas");
+    cv.className = "fx"; cv.setAttribute("aria-hidden", "true");
+    document.body.appendChild(cv);
+    const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const c = cv.getContext("2d"); c.scale(dpr, dpr);
+    const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+    const dark = css.getPropertyValue("color-scheme").trim() === "dark";
+    const t0 = performance.now(), life = won ? 3400 : 3800;
+    const pal = [col("--accent"), col("--green-2"), col("--straw"), col("--straw-row"), col("--crop")];
+    const parts = won
+      ? Array.from({ length: 160 }, (_, i) => {
+          const left = i % 2 === 0, a = (left ? -62 : -118) * Math.PI / 180 + (Math.random() - 0.5) * 0.55, v = 0.55 + Math.random() * 0.45;
+          return { x: left ? W * 0.08 : W * 0.92, y: H + 10, vx: Math.cos(a) * v * Math.min(W, 900) / 55, vy: Math.sin(a) * v * H / 38,
+                   w: 5 + Math.random() * 5, h: 8 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.35, k: pal[i % pal.length] };
+        })
+      : Array.from({ length: 54 }, () => ({ x: -60 + Math.random() * W * 0.6, y: H * (0.45 + Math.random() * 0.6), vx: W / 900 + Math.random() * 1.4,
+          vy: -0.5 - Math.random() * 0.8, r0: 22 + Math.random() * 26, d: Math.random() * 1100 }));
+    let last = t0;
+    function frame(now) {
+      const t = now - t0, s = Math.min(3, (now - last) / 16.7); last = now;
+      c.clearRect(0, 0, W, H);
+      if (won) {
+        const fade = t > life * 0.7 ? 1 - (t - life * 0.7) / (life * 0.3) : 1;
+        for (const p of parts) {
+          p.vy += 0.36 * s; p.vx *= Math.pow(0.988, s); p.vy *= Math.pow(0.988, s);
+          p.x += p.vx * s; p.y += p.vy * s; p.r += p.vr * s;
+          c.save(); c.globalAlpha = Math.max(0, fade); c.translate(p.x, p.y); c.rotate(p.r);
+          c.fillStyle = p.k; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 0.7)) + 1); c.restore();
+        }
+      } else {
+        const tone = dark ? "196, 198, 196" : "104, 106, 104";
+        for (const p of parts) {
+          const u = (t - p.d) / 2700;
+          if (u < 0 || u > 1) continue;
+          const x = p.x + p.vx * 162 * u, y = p.y + p.vy * 162 * u, r = p.r0 * (1 + 2.2 * u), a = (dark ? 0.32 : 0.28) * Math.sin(Math.PI * u);
+          const g = c.createRadialGradient(x, y, 0, x, y, r);         // soft puffs, densest at the centre
+          g.addColorStop(0, `rgba(${tone}, ${a.toFixed(3)})`); g.addColorStop(0.55, `rgba(${tone}, ${(a * 0.55).toFixed(3)})`); g.addColorStop(1, `rgba(${tone}, 0)`);
+          c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill();
+        }
+      }
+      if (t < life) requestAnimationFrame(frame); else cv.remove();
+    }
+    requestAnimationFrame(frame);
   }
   async function copyLink() {
     const out = $("copied");

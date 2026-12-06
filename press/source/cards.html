@@ -13,8 +13,8 @@
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; }
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-ext-400-normal.woff2") format("woff2"); font-weight: 400 500; unicode-range: U+20B9; }
 @font-face { font-family: "Fira Sans"; src: url("../../fonts/fira-sans-latin-ext-600-normal.woff2") format("woff2"); font-weight: 600; unicode-range: U+20B9; }
-:root { --ink: #1d2327; --ink-2: #48535a; --ink-3: #5b666c; --rule: #d4dada; --ember: #c8501f; --ember-soft: rgba(200, 80, 31, 0.13);
-  --field: #8f2e12; --centre: #e07a4c; --delhi: #f3c6ad; --land: #e9eceb; --land-line: #9aa5a5; }
+:root { --ink: #1d2327; --ink-2: #48535a; --ink-3: #5b666c; --rule: #d4dada; --accent: #1d5c3f; --accent-soft: rgba(29, 92, 63, 0.12);
+  --deep: #0f3d29; --centre: #61957a; --delhi: #b7d0bf; --land: #e9eceb; --land-line: #9aa5a5; }
 * { box-sizing: border-box; margin: 0; }
 body { background: #8a9396; }
 #card { position: relative; background: #ffffff; color: var(--ink); overflow: hidden; }
@@ -43,7 +43,7 @@ body { background: #8a9396; }
 .tall .foot .brief { margin-top: 8px; }
 svg text { font-family: "Fira Sans", sans-serif; fill: var(--ink-2); }
 svg .strong { fill: var(--ink); font-weight: 600; }
-svg .ember { fill: var(--ember); font-weight: 600; }
+svg .accent { fill: var(--accent); font-weight: 600; }
 svg .white { fill: #ffffff; font-weight: 600; }
 </style>
 </head>
@@ -75,7 +75,7 @@ svg .white { fill: #ffffff; font-weight: 600; }
          t: 'In a randomised trial with 1,668 farmers in Punjab, an advance raised the share of farmers with no burnt plot by 7.7 to 11.5 percentage points. Paying only after verification had no measurable effect.',
          src: 'Source: Jack, Jayachandran, Kala and Pande (2025), American Economic Review: Insights 7(1), Table 1.', v: trial },
     5: { s: 'The proposal: ₹2,500 an acre for a paddy field left unburnt, ₹500 of it at enrolment.',
-         t: 'Every enrolled plot is checked by satellite. Punjab pays for 2027; from 2028 the Centre and Delhi pay for each certified acre, once burning has fallen by at least 5 percentage points.',
+         t: 'Two agencies check every enrolled plot by satellite. Punjab pays for 2027; from 2028 the Centre and Delhi pay for each certified acre, once burning has fallen by at least 3 percentage points.',
          src: 'Source: Abbasov, Bilan, Goncalves, Isgandarli, King, Philip and Zatti (2026), The Clean Field Contract.', v: pay },
     6: { s: 'Punjab can notify the Clean Field Contract in December 2026.',
          t: 'Enrolment in half of Punjab’s villages from June 2027, first final payments in December 2027, and an independent evaluation by March 2028.',
@@ -101,9 +101,9 @@ svg .white { fill: #ffffff; font-weight: 600; }
     var path = d3.geoPath(d3.geoTransform({ point: function (lon, lat) { this.stream.point(ox + k * (lon * C - x0), oy + k * (y1 - lat)); } }));
     svg.append('path').attr('d', path(IN.outline)).style('fill', 'var(--land)').style('stroke', 'var(--land-line)').style('stroke-width', '1.4px');
     svg.append('path').attr('d', path(IN.states)).style('fill', 'none').style('stroke', '#c3cbcb').style('stroke-width', '0.8px');
-    svg.append('path').attr('d', path(pb)).style('fill', 'var(--ember)').style('stroke', '#ffffff').style('stroke-width', '1px');
+    svg.append('path').attr('d', path(pb)).style('fill', 'var(--accent)').style('stroke', '#ffffff').style('stroke-width', '1px');
     var c0 = path.centroid(pb);
-    t(c0[0] - 28, c0[1] + 6, 'Punjab', 'ember', 'end', fs + 2);
+    t(c0[0] - 28, c0[1] + 6, 'Punjab', 'accent', 'end', fs + 2);
     var delhi = [ox + k * (77.209 * C - x0), oy + k * (y1 - 28.6139)];
     svg.append('circle').attr('cx', delhi[0]).attr('cy', delhi[1]).attr('r', 5).style('fill', 'var(--ink)');
     t(delhi[0] + 10, delhi[1] + 6, 'Delhi', 'strong', 'start', fs);
@@ -114,7 +114,7 @@ svg .white { fill: #ffffff; font-weight: 600; }
     var y = d3.scaleLinear().domain([0, 80000]).range([H - 50, 40]);
     svg.append('line').attr('x1', 20).attr('x2', W - 20).attr('y1', y(0)).attr('y2', y(0)).style('stroke', '#bfc8c9');
     d.forEach(function (r) {
-      svg.append('rect').attr('x', x(r[0])).attr('width', x.bandwidth()).attr('y', y(r[1])).attr('height', y(0) - y(r[1])).style('fill', 'var(--ember)');
+      svg.append('rect').attr('x', x(r[0])).attr('width', x.bandwidth()).attr('y', y(r[1])).attr('height', y(0) - y(r[1])).style('fill', 'var(--accent)');
       t(x(r[0]) + x.bandwidth() / 2, y(r[1]) - 12, d3.format(',')(r[1]), 'strong', 'middle');
       t(x(r[0]) + x.bandwidth() / 2, H - 16, r[0], null, 'middle');
     });
@@ -122,7 +122,7 @@ svg .white { fill: #ffffff; font-weight: 600; }
   }
   function clock() {
     var x = d3.scaleLinear().domain([6, 21]).range([24, W - 24]), axis = H * 0.5, ay = axis - 34;
-    svg.append('rect').attr('x', x(15)).attr('width', x(21) - x(15)).attr('y', 70).attr('height', axis - 70).style('fill', 'var(--ember-soft)');
+    svg.append('rect').attr('x', x(15)).attr('width', x(21) - x(15)).attr('y', 70).attr('height', axis - 70).style('fill', 'var(--accent-soft)');
     t(x(21) - 8, 96, 'after 15:00', null, 'end');
     [[10.5, '10:30 pass'], [13.5, '13:30 pass']].forEach(function (p) {
       svg.append('line').attr('x1', x(p[0])).attr('x2', x(p[0])).attr('y1', 52).attr('y2', axis).style('stroke', 'var(--ink-2)').style('stroke-width', '2px').style('stroke-dasharray', '5 5');
@@ -130,24 +130,24 @@ svg .white { fill: #ffffff; font-weight: 600; }
     });
     svg.append('line').attr('x1', x(6)).attr('x2', x(21)).attr('y1', axis).attr('y2', axis).style('stroke', 'var(--ink-3)');
     [6, 9, 12, 15, 18, 21].forEach(function (h) { t(x(h), axis + 34, (h < 10 ? '0' : '') + h + ':00', null, h === 6 ? 'start' : h === 21 ? 'end' : 'middle'); });
-    svg.append('path').attr('d', 'M' + (x(13.5) + 12) + ',' + ay + 'L' + (x(17) - 14) + ',' + ay).style('stroke', 'var(--ember)').style('stroke-width', '3px');
-    svg.append('path').attr('d', 'M' + (x(17) - 26) + ',' + (ay - 8) + 'L' + (x(17) - 12) + ',' + ay + 'L' + (x(17) - 26) + ',' + (ay + 8)).style('stroke', 'var(--ember)').style('stroke-width', '3px').style('fill', 'none');
-    svg.append('circle').attr('cx', x(13.5)).attr('cy', ay).attr('r', 9).style('fill', '#ffffff').style('stroke', 'var(--ember)').style('stroke-width', '3px');
-    svg.append('circle').attr('cx', x(17)).attr('cy', ay).attr('r', 9).style('fill', 'var(--ember)');
-    t(x(13.5) - 16, ay - 18, 'peak 2020', 'ember', 'end');
-    t(x(17) + 16, ay - 18, 'peak 2024', 'ember', 'start');
+    svg.append('path').attr('d', 'M' + (x(13.5) + 12) + ',' + ay + 'L' + (x(17) - 14) + ',' + ay).style('stroke', 'var(--accent)').style('stroke-width', '3px');
+    svg.append('path').attr('d', 'M' + (x(17) - 26) + ',' + (ay - 8) + 'L' + (x(17) - 12) + ',' + ay + 'L' + (x(17) - 26) + ',' + (ay + 8)).style('stroke', 'var(--accent)').style('stroke-width', '3px').style('fill', 'none');
+    svg.append('circle').attr('cx', x(13.5)).attr('cy', ay).attr('r', 9).style('fill', '#ffffff').style('stroke', 'var(--accent)').style('stroke-width', '3px');
+    svg.append('circle').attr('cx', x(17)).attr('cy', ay).attr('r', 9).style('fill', 'var(--accent)');
+    t(x(13.5) - 16, ay - 18, 'peak 2020', 'accent', 'end');
+    t(x(17) + 16, ay - 18, 'peak 2024', 'accent', 'start');
     var by = axis + 92, bh = 40, bx0 = x(6), bx1 = x(21);
     [['2021', 3], ['2024 and 2025', 90]].forEach(function (r, i) {
       var y = by + i * 96, xa = bx0 + (bx1 - bx0) * (1 - r[1] / 100);
       t(bx0, y - 12, r[0] + ': share of large fires after 15:00', null, 'start', fs - 2);
       svg.append('rect').attr('x', bx0).attr('width', xa - bx0 - 2).attr('y', y).attr('height', bh).style('fill', '#dfe4e3');
-      svg.append('rect').attr('x', xa).attr('width', bx1 - xa).attr('y', y).attr('height', bh).style('fill', 'var(--ember)');
+      svg.append('rect').attr('x', xa).attr('width', bx1 - xa).attr('y', y).attr('height', bh).style('fill', 'var(--accent)');
       if (r[1] > 50) t(xa + 12, y + bh / 2 + 8, 'more than 90%', 'white', 'start');
-      else t(xa - 12, y + bh / 2 + 8, '3%', 'ember', 'end');
+      else t(xa - 12, y + bh / 2 + 8, '3%', 'accent', 'end');
     });
   }
   function trial() {
-    var rows = [['Part paid up front', 7.7, 3.2, 11.5, 4.2, 'var(--field)'], ['Paid only after verification', 2.0, 3.0, 0.8, 4.2, 'var(--ink-3)']];
+    var rows = [['Part paid up front', 7.7, 3.2, 11.5, 4.2, 'var(--deep)'], ['Paid only after verification', 2.0, 3.0, 0.8, 4.2, 'var(--ink-3)']];
     var x = d3.scaleLinear().domain([-10, 22]).range([24, W - 24]);
     var top = 70;
     t(24, 30, 'Effect on the share of farmers with no burnt plot,', null, 'start', fs - 2);
@@ -168,7 +168,7 @@ svg .white { fill: #ffffff; font-weight: 600; }
     });
   }
   function pay() {
-    var x = d3.scaleLinear().domain([0, 2500]).range([24, W - 24]), col = { Punjab: 'var(--field)', Centre: 'var(--centre)', Delhi: 'var(--delhi)' };
+    var x = d3.scaleLinear().domain([0, 2500]).range([24, W - 24]), col = { Punjab: 'var(--deep)', Centre: 'var(--centre)', Delhi: 'var(--delhi)' };
     [['2027 season', [['Punjab', 500], ['Punjab', 2000]]], ['From 2028', [['Punjab', 500], ['Centre', 1500], ['Delhi', 500]]]].forEach(function (r, i) {
       var y = 90 + i * 210, acc = 0;
       t(24, y - 46, r[0], 'strong', 'start');
@@ -180,8 +180,12 @@ svg .white { fill: #ffffff; font-weight: 600; }
       r[1].forEach(function (s) {
         var x0 = x(acc), x1 = x(acc + s[1]) - 3;
         svg.append('rect').attr('x', x0).attr('width', x1 - x0).attr('y', y).attr('height', 64).style('fill', col[s[0]]);
-        var lab = t((x0 + x1) / 2, y + 40, s[0] + ' \u20b9' + d3.format(',')(s[1]), s[0] === 'Delhi' ? 'strong' : 'white', 'middle', fs);
-        if (lab.node().getComputedTextLength() > x1 - x0 - 16) { lab.text('\u20b9' + d3.format(',')(s[1])); }
+        var cls = s[0] === 'Delhi' ? 'strong' : 'white';
+        var lab = t((x0 + x1) / 2, y + 40, s[0] + ' \u20b9' + d3.format(',')(s[1]), cls, 'middle', fs);
+        if (lab.node().getComputedTextLength() > x1 - x0 - 16) {          // too narrow for one line: payer above, amount below
+          lab.attr('y', y + 28).style('font-size', (fs - 4) + 'px').text(s[0]);
+          t((x0 + x1) / 2, y + 53, '\u20b9' + d3.format(',')(s[1]), cls, 'middle', fs - 2);
+        }
         acc += s[1];
       });
     });
@@ -193,7 +197,7 @@ svg .white { fill: #ffffff; font-weight: 600; }
     svg.append('line').attr('x1', x0).attr('x2', x0).attr('y1', y0).attr('y2', y0 + gap * (steps.length - 1)).style('stroke', '#bfc8c9').style('stroke-width', '3px');
     steps.forEach(function (s, i) {
       var y = y0 + i * gap;
-      svg.append('circle').attr('cx', x0).attr('cy', y).attr('r', 11).style('fill', i ? '#ffffff' : 'var(--field)').style('stroke', 'var(--field)').style('stroke-width', '3px');
+      svg.append('circle').attr('cx', x0).attr('cy', y).attr('r', 11).style('fill', i ? '#ffffff' : 'var(--deep)').style('stroke', 'var(--deep)').style('stroke-width', '3px');
       t(x0 + 32, y - 4, s[0], 'strong', 'start', fs);
       t(x0 + 32, y + fs + 2, s[1], null, 'start', fs);
     });
