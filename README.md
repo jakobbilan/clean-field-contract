@@ -61,7 +61,7 @@ on a copy of the repository with its data:
     pip install playwright pillow && python -m playwright install chromium
     python tools/press.py
 
-The sources of the cards and the summary are in `press/source/`.
+The sources of the cards and the summary are in `press/source/`. Figure 10 and the one-page summary were added and redrawn on 9 December 2026, with the detection and enforcement section.
 
 ## What updates itself
 
@@ -90,6 +90,7 @@ To look at it locally: `python3 -m http.server 8000`, then open http://localhost
 | Figure 7 | Who pays for each enrolled acre, in 2027 and from 2028 |
 | Figure 8 | Explorer: acres no longer burnt, deaths averted and public money at any assumed effect |
 | Figure 9 | From notification to statewide payments, with targets and fallbacks |
+| Figure 10 | What happens when a field burns: the alert, the 24-hour check, the flying squads’ re-checks, the fine and red entry, and the way back into the contract |
 | Sharing | WhatsApp and e-mail links, copy link, and a print layout that turns the page into a printable brief |
 | Game | A separate page, `play/`: the player farms 4 acres for two harvests, under today’s rules and then with the contract, and an account shows what each choice costs. A progress line names each step; on phones the bar at the foot of the screen holds the balance and the next step. The game ends on one screen that sums up both harvests. Smoke spreads over the screen whenever the field burns, and green confetti falls when the contract pays for a clean field; a clean field in 2026 gets no effect, because today nobody pays for it. The field shows a night burn with embers, machine dust, wheat coming up green after sowing and a satellite crossing during the check. All motion is off when the reader asks for less. Linked from the chapter on why farmers burn and from Media materials |
 
@@ -98,7 +99,7 @@ To look at it locally: `python3 -m http.server 8000`, then open http://localhost
 `data/claims-register.csv` lists every number and finding on the page with its source, the page or table it
 comes from, the type of evidence and when it was checked (26 November to 6 December 2026). Figure 3 and the baler figure are
 recomputed from the CEEW survey microdata; the cost figures are taken from the group’s cost-benefit note.
-Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, and the balance of every choice. Rows 90 to 93 (6 December 2026) cover the two-agency checks, the 3-point pass mark and the caveat that tilling hides burn scars. Rows 94 to 98 (6 December 2026) record the cost-benefit figures of the final presentation: the central assumption, the cost of public funds, the Monte Carlo result, officials judged on burnt area and the enrolment targets; rows 47 to 54, 63 and 67 were updated with them.
+Rows 71 to 89 cover the game: each price, delay, fine and survey share it uses, and the balance of every choice. Rows 90 to 93 (6 December 2026) cover the two-agency checks, the 3-point pass mark and the caveat that tilling hides burn scars. Rows 94 to 98 (6 December 2026) record the cost-benefit figures of the final presentation: the central assumption, the cost of public funds, the Monte Carlo result, officials judged on burnt area and the enrolment targets; rows 47 to 54, 63 and 67 were updated with them. Rows 99 to 117 (9 December 2026) cover detection and enforcement: alerts, field checks, flying squads and drones, fines and their collection, red entries, Haryana’s penalty and the imagery to come.
 
 ## Layout
 

@@ -608,7 +608,7 @@
       <ul class="rules">
         <li>In June, ${B(inr(T.advance))} arrives in your bank account, ${inr(N.advance)} an acre. You keep it whatever happens.</li>
         <li>In December, you get ${B(inr(T.final))} more, ${inr(N.final)} an acre, if satellites find no burn scar on any of your plots.</li>
-        <li>If any plot burns, you lose the ${inr(T.final)} and get no advance next year. Fines still apply.</li>
+        <li>If any plot burns, you lose the ${inr(T.final)} and get no advance next year. If an official confirms the burn, you also pay the fine and sit out next year.</li>
       </ul>
       ${next("next", "Go to the harvest")}`, { next: choose },
       { step: 5, primary: { go: "next", label: "Go to the harvest" } });

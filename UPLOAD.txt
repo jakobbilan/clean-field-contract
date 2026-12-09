@@ -1,0 +1,15 @@
+Clean Field Contract website: detection and enforcement update (9 December 2026)
+
+Upload, about two minutes:
+1. Unzip this file.
+2. Open github.com/jakobbilan/clean-field-contract, click "Add file", then "Upload files".
+3. Open the unzipped folder "clean-field-contract-update" and drag everything inside it into the upload box:
+   index.html, README.md and the folders data, play, press and tools. Do not drag UPLOAD.txt.
+   GitHub keeps the folder paths and replaces the files that already exist.
+4. Click "Commit changes". The "Build and publish" workflow starts by itself; wait for the green tick under Actions.
+5. Open jakobbilan.github.io/clean-field-contract and press Ctrl+F5 (Cmd+Shift+R on a Mac).
+
+What changes: a new chapter "Fines stay, and checks follow burn scars" with Figure 10 (after "How the scheme would run"),
+one sentence each in the summary, the counts chapter and the contract chapter, a sixth recommendation, 12 new sources,
+claims-register rows 99 to 117, one rule line in the game, Figure 10 and a redrawn one-page summary in the media pack.
+Figures 1 to 9 keep their numbers.

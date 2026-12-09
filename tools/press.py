@@ -31,7 +31,8 @@ CARDS = [(1, "01-punjab-share-of-smoke"), (2, "02-fire-counts"), (3, "03-timing-
 FIGURES = [("fig-counts", "figure-1-fire-counts-and-burnt-area"), ("fig-clock", "figure-2-timing-of-fires"),
            ("fig-costs", "figure-3-cost-of-alternatives"), ("fig-tried", "figure-4-what-has-been-tried"),
            ("fig-trial", "figure-5-trial-results"), ("fig-pay", "figure-7-who-pays"),
-           ("fig-explorer", "figure-8-effect-at-central-assumption"), ("fig-route", "figure-9-route-to-statewide-payments")]
+           ("fig-explorer", "figure-8-effect-at-central-assumption"), ("fig-route", "figure-9-route-to-statewide-payments"),
+           ("fig-enforce", "figure-10-when-a-field-burns")]
 
 FIG_CSS = """
 .chapter > * { max-width: 50rem !important; }
